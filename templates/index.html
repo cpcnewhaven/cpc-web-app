@@ -862,8 +862,9 @@
 
     .spotlight-card__hero {
         display: flex;
+        flex-direction: column;
         align-items: flex-start;
-        gap: 1.25rem;
+        gap: 1rem;
     }
 
     .spotlight-card__media {
@@ -1427,9 +1428,6 @@
                     <div class="spotlight-card__header-info">
                         <div class="spotlight-badge-row">
                             <span class="spotlight-badge badge-sermon">Sunday Sermon</span>
-                            {% if spotlight_sermon.series_title %}
-                            <span class="spotlight-pill">{{ spotlight_sermon.series_title }}</span>
-                            {% endif %}
                         </div>
 
                         <h3 class="spotlight-card__title">
@@ -1628,20 +1626,20 @@
             <p class="section-subheading max-w-2xl mx-auto">Plan your first visit, get to know CPC, and see what is coming up in our church family.</p>
         </div>
         <div class="grid md:grid-cols-3 gap-4">
-            <div class="dark-card p-6">
+            <div class="dark-card p-5 flex flex-col">
                 <h3 class="text-lg font-semibold mb-2">Plan a Visit</h3>
                 <p class="dark-card-text mb-4">Service times, parking tips, and what to expect on Sunday.</p>
-                <a href="{{ url_for('plan_a_visit') }}" class="btn btn-primary">Start Here</a>
+                <a href="{{ url_for('plan_a_visit') }}" class="btn btn-primary mt-auto w-full text-center" style="max-width: 100%; white-space: normal;">Start Here</a>
             </div>
-            <div class="dark-card p-6">
+            <div class="dark-card p-5 flex flex-col">
                 <h3 class="text-lg font-semibold mb-2">Learn About CPC</h3>
                 <p class="dark-card-text mb-4">Discover our story, worship, and the people who make up our church family.</p>
-                <a href="{{ url_for('about') }}" class="btn btn-secondary">About CPC</a>
+                <a href="{{ url_for('about') }}" class="btn btn-secondary mt-auto w-full text-center" style="max-width: 100%; white-space: normal;">About CPC</a>
             </div>
-            <div class="dark-card p-6">
+            <div class="dark-card p-5 flex flex-col">
                 <h3 class="text-lg font-semibold mb-2">Explore Events</h3>
                 <p class="dark-card-text mb-4">Find worship, fellowship, classes, and ways to take part in the life of CPC.</p>
-                <a href="{{ url_for('events') }}" class="btn btn-secondary">View Events</a>
+                <a href="{{ url_for('events') }}" class="btn btn-secondary mt-auto w-full text-center" style="max-width: 100%; white-space: normal;">View Events</a>
             </div>
         </div>
     </div>
