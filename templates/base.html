@@ -1261,10 +1261,9 @@
         const navSearchBtn = document.getElementById('navSearchBtn');
         let modalSearchTimer;
 
-        // Open modal
+        // Navigate to dedicated search page
         navSearchBtn.addEventListener('click', () => {
-            searchModal.style.display = 'block';
-            modalSearchInput.focus();
+            window.location.href = "{{ url_for('search') }}";
         });
 
         // Close modal

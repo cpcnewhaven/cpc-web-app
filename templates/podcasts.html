@@ -1432,7 +1432,7 @@ body.theme-blue .podcasts-page .podcast-episode .episode-details { color: #b9d0e
     overflow-y: visible;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1200px) {
     .class-library-layout {
         grid-template-columns: 1fr;
         gap: 1.25rem;
@@ -2028,7 +2028,7 @@ function renderSeriesLibrary({ kicker, title, series, itemLabel }) {
 
                 <div class="class-mini-dash-tip">
                     <i class="fa-solid fa-headphones-simple" aria-hidden="true"></i>
-                    <span>Click any class to stream audio recordings & study handouts.</span>
+                    <span>${itemLabel === 'Podcast' ? 'Click any show to stream episodes &amp; show notes.' : 'Click any class to stream audio recordings &amp; study handouts.'}</span>
                 </div>
             </aside>
 
