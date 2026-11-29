@@ -1893,15 +1893,6 @@
                 '<div class="highlight-card__cta"><span>View details</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></div>' +
                 '</div>';
             card.innerHTML = '<a class="highlight-card__link" href="' + detailUrl + '" aria-label="View details: ' + (h.title || 'CPC update') + '">' + mediaHtml + contentHtml + '</a>';
-            var actions = document.createElement('div');
-            actions.className = 'highlight-signup-actions';
-            CPCAnnouncementActions.append(actions, h, 'highlight-events-button');
-            actions.querySelectorAll('a').forEach(function (action) {
-                if (action.textContent === 'Email CPC') {
-                    action.classList.add('highlight-events-button--secondary');
-                }
-            });
-            if (actions.childElementCount) card.appendChild(actions);
             return card;
         }
 

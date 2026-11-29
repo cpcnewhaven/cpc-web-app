@@ -1566,8 +1566,13 @@ body.theme-white .dashboard-sidebar {
     /* leave room for fixed sidebars on large screens */
 }
 
+.site-footer {
+    padding: 2.5rem 1.5rem 4.5rem;
+}
+
 @media (min-width: 1024px) {
-    .dashboard-main {
+    .dashboard-main,
+    .site-footer {
         padding-left: calc(var(--dashboard-sidebar-width-left) + var(--dashboard-gutter) * 2);
         padding-right: calc(var(--dashboard-sidebar-width-right) + var(--dashboard-gutter) * 2);
     }

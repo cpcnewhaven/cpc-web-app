@@ -341,11 +341,6 @@
 
         <div class="dash-block">
             <h3 class="dash-heading">Bible &amp; Teaching</h3>
-            <a href="{{ url_for('esv') }}" class="dash-row">
-                <i class="fas fa-book-bible dash-row__icon" aria-hidden="true"></i>
-                <span class="dash-row__label">ESV Bible</span>
-                <i class="fas fa-chevron-right dash-row__chev" aria-hidden="true"></i>
-            </a>
             <a href="{{ url_for('sermons') }}" class="dash-row">
                 <i class="fas fa-play dash-row__icon" aria-hidden="true"></i>
                 <span class="dash-row__label">Sermons</span>
@@ -568,6 +563,10 @@
         margin: 0 auto;
         padding: 0 1rem;
     }
+    .site-footer-grid > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
     .site-footer-grid > div:first-child {
         justify-self: start;
         text-align: left;
@@ -593,6 +592,11 @@
         gap: 0.5rem 1rem;
         font-size: 0.75rem;
         color: var(--surface-muted);
+    }
+    @media (min-width: 1024px) and (max-width: 1200px) {
+        .site-footer-grid {
+            gap: 1.5rem;
+        }
     }
     @media (max-width: 900px) {
         .site-footer-grid {
@@ -632,7 +636,7 @@
     }
     </style>
     <!-- Site Footer -->
-    <footer style="background: rgba(0,20,60,0.85); backdrop-filter: blur(12px); border-top: 1px solid var(--surface-border); padding: 2.5rem 1.5rem 4.5rem; margin-top: 2rem; color: var(--surface-muted); font-size: 0.85rem;">
+    <footer class="site-footer" style="background: rgba(0,20,60,0.85); backdrop-filter: blur(12px); border-top: 1px solid var(--surface-border); margin-top: 2rem; color: var(--surface-muted); font-size: 0.85rem;">
         <div class="site-footer-grid">
 
             <!-- Contact -->
