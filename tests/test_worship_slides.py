@@ -209,17 +209,6 @@ class TestWorshipSlidesRoutes(unittest.TestCase):
             self.assertEqual(self.client.post("/slides/api/create", headers=headers).status_code, 302)
             self.assertEqual(self.client.get("/slides/api/service-types").status_code, 302)
 
-    def test_guest_google_export_uses_dedicated_client(self):
-        with patch.dict("os.environ", {
-            "SLIDES_GUEST_GOOGLE_CLIENT_ID": "guest.apps.googleusercontent.com",
-            "SLIDES_GOOGLE_CLIENT_SECRET": "staff-secret",
-        }):
-            page = self.client.get("/slides/share/")
-        self.assertIn(b"Create Google Slides", page.data)
-        self.assertIn(b"guest.apps.googleusercontent.com", page.data)
-        self.assertNotIn(b"staff-secret", page.data)
-        self.assertEqual(page.headers["Cross-Origin-Opener-Policy"], "same-origin-allow-popups")
-
     def test_guest_rejects_missing_csrf_and_google_doc_import(self):
         self.client.get("/slides/share/")
         with self.client.session_transaction() as sess:

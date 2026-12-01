@@ -152,11 +152,7 @@ def workspace():
 def guest_workspace():
     if "slides_csrf" not in session:
         session["slides_csrf"] = uuid.uuid4().hex
-    client_id = os.getenv("SLIDES_GUEST_GOOGLE_CLIENT_ID", "").strip()
-    return render_template(
-        "slides_workspace.html", guest=True, csrf_token=session["slides_csrf"],
-        guest_google_client_id=client_id,
-    ), 200, {"Cross-Origin-Opener-Policy": "same-origin-allow-popups"}
+    return render_template("slides_workspace.html", guest=True, csrf_token=session["slides_csrf"])
 
 
 def _guest_payload():
