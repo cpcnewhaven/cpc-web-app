@@ -1,14 +1,16 @@
-"""Private routes for the worship slides workspace."""
+"""Staff and guest routes for the worship slides workspace."""
 
 import hmac
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from functools import wraps
+from io import BytesIO
 
-from flask import abort, current_app, jsonify, redirect, render_template, request, session, url_for
+from flask import abort, current_app, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from . import worship_slides_bp
 from .bulletin_parser import (
@@ -144,6 +146,101 @@ def workspace():
         bulletin_id=bulletin_id,
         output_folder_id=_get_setting(OUTPUT_FOLDER_KEY, ""),
     )
+
+
+@worship_slides_bp.route("/share/")
+def guest_workspace():
+    if "slides_csrf" not in session:
+        session["slides_csrf"] = uuid.uuid4().hex
+    return render_template("slides_workspace.html", guest=True, csrf_token=session["slides_csrf"])
+
+
+def _guest_payload():
+    if not _csrf_ok():
+        return None, (jsonify(error="Reload the workspace and try again."), 400)
+    limit = 512 * 1024
+    data = request.stream.read(limit + 1)
+    if len(data) > limit:
+        return None, (jsonify(error="This bulletin or deck is too large."), 413)
+    try:
+        payload = json.loads(data)
+    except (ValueError, UnicodeError):
+        payload = None
+    if not isinstance(payload, dict):
+        return None, (jsonify(error="The request could not be read."), 400)
+    return payload, None
+
+
+@worship_slides_bp.route("/share/parse", methods=["POST"])
+def guest_parse():
+    payload, error = _guest_payload()
+    if error:
+        return error
+    text = payload.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return jsonify(error="Paste the order of worship to continue."), 400
+    if len(text) > 50000:
+        return jsonify(error="Keep the bulletin under 50,000 characters."), 413
+    items = parse_bulletin_text(text)
+    if not items:
+        return jsonify(error="No order of worship items were found."), 400
+    return jsonify(items=items, slide_count=sum(len(item["slides"]) for item in items))
+
+
+@worship_slides_bp.route("/share/download", methods=["POST"])
+def guest_download():
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
+    from pptx.util import Inches, Pt
+
+    payload, error = _guest_payload()
+    if error:
+        return error
+    title = payload.get("title")
+    slides = payload.get("slides")
+    if not isinstance(title, str) or not isinstance(slides, list) or not 1 <= len(slides) <= 250:
+        return jsonify(error="Add a title and between 1 and 250 slides."), 400
+    for slide in slides:
+        if not isinstance(slide, dict) or any(
+            not isinstance(slide.get(field), str) or len(slide[field]) > limit
+            for field, limit in (("title", 300), ("content", 10000))
+        ):
+            return jsonify(error="Shorten the slide titles or text and try again."), 400
+
+    # Strip characters disallowed by XML before passing user text to PowerPoint.
+    def xml_text(value):
+        return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", "", value)
+
+    deck = Presentation()
+    deck.slide_width = Inches(13.333)
+    deck.slide_height = Inches(7.5)
+    deck.core_properties.title = xml_text(title[:160])
+    for entry in slides:
+        slide = deck.slides.add_slide(deck.slide_layouts[6])
+        background = slide.background.fill
+        background.solid()
+        background.fore_color.rgb = RGBColor.from_string("0B1F35")
+        for field, top, height, size, color in (
+            ("title", 0.65, 1.35, 36, "B9DDF7"),
+            ("content", 2.05, 4.75, 32, "FFFFFF"),
+        ):
+            frame = slide.shapes.add_textbox(Inches(0.8), Inches(top), Inches(11.733), Inches(height)).text_frame
+            frame.text = xml_text(entry[field])
+            frame.word_wrap = True
+            frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+            frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+            for paragraph in frame.paragraphs:
+                paragraph.alignment = PP_ALIGN.CENTER
+                paragraph.font.name = "Arial"
+                paragraph.font.size = Pt(size)
+                paragraph.font.bold = field == "title"
+                paragraph.font.color.rgb = RGBColor.from_string(color)
+
+    output = BytesIO()
+    deck.save(output)
+    output.seek(0)
+    return send_file(output, as_attachment=True, download_name="worship-slides.pptx")
 
 
 @worship_slides_bp.route("/connect/planning-center")

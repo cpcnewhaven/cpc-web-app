@@ -1,6 +1,7 @@
 (() => {
   const body = document.body;
   const csrf = body.dataset.csrf;
+  const isGuest = body.dataset.guest === '1';
   const isPco = body.dataset.pco === '1';
   const isGoogle = body.dataset.google === '1';
 
@@ -369,7 +370,7 @@
 
     if (publishSummaryTitle) publishSummaryTitle.textContent = title;
     if (publishSummaryDesc) {
-      publishSummaryDesc.textContent = `Ready to generate ${total} slides using the standardized CPC template.`;
+      publishSummaryDesc.textContent = isGuest ? `${total} slides ready to download.` : `Ready to generate ${total} slides using the standardized CPC template.`;
     }
     if (publishTemplateLabel) {
       const tMatch = tplUrl.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || [null, tplUrl || 'Standardized CPC Template'];
@@ -455,7 +456,7 @@
       parsePastedBtn.querySelector('span').textContent = 'Parsing…';
 
       try {
-        const data = await postJson('/slides/api/parse-bulletin', { text });
+        const data = await postJson(isGuest ? '/slides/share/parse' : '/slides/api/parse-bulletin', { text });
         pipeBanner.hidden = true;
         renderItems(data.items, 'Sunday Worship Service');
         goToStep(2); // Automatically advance to Step 2
@@ -583,6 +584,36 @@
   }
 
   // Create Files (Google Slides / Doc)
+  const downloadButton = document.querySelector('#download-button');
+  if (downloadButton) {
+    downloadButton.addEventListener('click', async () => {
+      downloadButton.disabled = true;
+      hideNotice();
+      const title = docTitleInput.value.trim() || 'Sunday Worship Service';
+      try {
+        const response = await fetch('/slides/share/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+          body: JSON.stringify({ title, slides: getAllSlideObjects() }),
+        });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error);
+        }
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${title}.pptx`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } catch (error) {
+        showNotice(error.message || 'Could not download the slide deck.');
+      } finally {
+        downloadButton.disabled = false;
+      }
+    });
+  }
+
   if (createBtn) {
     createBtn.addEventListener('click', async (event) => {
       const button = event.currentTarget;

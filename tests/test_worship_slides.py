@@ -177,6 +177,46 @@ class TestWorshipSlidesRoutes(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/admin/login", response.location)
 
+    def test_guest_can_parse_and_download_without_staff_access(self):
+        from io import BytesIO
+        from pptx import Presentation
+
+        with patch("worship_slides.routes._get_token", side_effect=AssertionError("Staff token accessed")):
+            page = self.client.get("/slides/share/")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(b"Download PowerPoint", page.data)
+            self.assertNotIn(DEFAULT_SLIDES_TEMPLATE_ID.encode(), page.data)
+            with self.client.session_transaction() as sess:
+                headers = {"X-CSRF-Token": sess["slides_csrf"]}
+                self.assertNotIn("authenticated", sess)
+
+            parsed = self.client.post(
+                "/slides/share/parse", headers=headers,
+                json={"text": "CALL TO WORSHIP\nMake a joyful noise to the LORD."},
+            )
+            self.assertEqual(parsed.status_code, 200)
+            slides = parsed.get_json()["items"][0]["slides"]
+            response = self.client.post(
+                "/slides/share/download", headers=headers,
+                json={"title": "Sunday Worship", "slides": slides},
+            )
+            self.assertEqual(response.status_code, 200)
+            deck = Presentation(BytesIO(response.data))
+            self.assertEqual(deck.core_properties.title, "Sunday Worship")
+            self.assertEqual(len(deck.slides), 1)
+            self.assertIn("Make a joyful noise", deck.slides[0].shapes[1].text)
+            self.assertEqual(self.client.post("/slides/api/create", headers=headers).status_code, 302)
+            self.assertEqual(self.client.get("/slides/api/service-types").status_code, 302)
+
+    def test_guest_rejects_missing_csrf_and_google_doc_import(self):
+        self.client.get("/slides/share/")
+        with self.client.session_transaction() as sess:
+            headers = {"X-CSRF-Token": sess["slides_csrf"]}
+        self.assertEqual(self.client.post("/slides/share/download", json={}).status_code, 400)
+        self.assertEqual(self.client.post(
+            "/slides/share/parse", headers=headers, json={"doc_id_or_url": DEFAULT_BULLETIN_DOC_ID},
+        ).status_code, 400)
+
     def test_workspace_loads_for_staff(self):
         with self.client.session_transaction() as sess:
             sess["authenticated"] = True

@@ -9,19 +9,20 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('worship_slides.static', filename='slides.css') }}">
 </head>
-<body data-csrf="{{ csrf_token }}" data-pco="{{ '1' if pco_connected else '0' }}" data-google="{{ '1' if google_connected else '0' }}" data-default-template="{{ default_template_url }}" data-default-bulletin="{{ default_bulletin_url }}">
+<body data-guest="{{ '1' if guest else '0' }}" data-csrf="{{ csrf_token }}" data-pco="{{ '1' if pco_connected else '0' }}" data-google="{{ '1' if google_connected else '0' }}" data-default-template="{{ default_template_url }}" data-default-bulletin="{{ default_bulletin_url }}">
   <header class="topbar">
-    <a class="brand" href="/baton"><span class="brand-mark">C</span><span>CPC <small>BATON · SERVICE SLIDES</small></span></a>
-    <nav><a href="/">Church site</a><a href="/admin/dashboard/">Admin</a><span class="staff-pill">STAFF WORKSPACE</span></nav>
+    <a class="brand" href="{{ url_for('worship_slides.guest_workspace') if guest else '/baton' }}"><span class="brand-mark">C</span><span>CPC <small>BATON · SERVICE SLIDES</small></span></a>
+    <nav><a href="/">Church site</a>{% if guest %}<a href="{{ url_for('worship_slides.workspace') }}">Staff workspace</a>{% else %}<a href="{{ url_for('worship_slides.guest_workspace') }}">Share guest workspace</a><a href="/admin/dashboard/">Admin</a><span class="staff-pill">STAFF WORKSPACE</span>{% endif %}</nav>
   </header>
 
   <main class="shell">
     <section class="intro">
       <div class="eyebrow"><span></span> SUNDAY PREPARATION WIZARD</div>
       <h1>CPC Baton</h1>
-      <p>Carry the Sunday service from bulletin to a reviewable, template based Google Slides deck, with optional Planning Center song lyric piping.</p>
+      {% if guest %}<p>Paste your order of worship to review and download a PowerPoint slide deck.</p>{% else %}<p>Carry the Sunday service from bulletin to a reviewable, template based Google Slides deck, with optional Planning Center song lyric piping.</p>{% endif %}
     </section>
 
+    {% if not guest %}
     <!-- How It Works Explainer -->
     <details class="how-it-works-box">
       <summary>
@@ -96,7 +97,9 @@
       </article>
     </section>
 
+    {% endif %}
     <div id="notice" class="notice" role="status" hidden></div>
+    {% if not guest %}
     {% if request.args.get('setup') == 'google' and not google_configured %}
       <div class="notice setup-notice">Add <code>SLIDES_GOOGLE_CLIENT_ID</code> and <code>SLIDES_GOOGLE_CLIENT_SECRET</code> to your app environment, then register <code>{{ url_for('worship_slides.google_callback', _external=True) }}</code> as an authorized redirect URI in Google Cloud with Drive, Docs, and Slides APIs enabled.</div>
     {% endif %}
@@ -107,13 +110,14 @@
       <div class="notice success-notice">{{ 'Planning Center Services is connected.' if request.args.get('connected') == 'planning-center' else 'Google Drive is connected.' }}</div>
     {% endif %}
 
+    {% endif %}
     <!-- WIZARD STEPPER -->
     <nav class="wizard-stepper" aria-label="Wizard Steps">
       <div class="wizard-step active" data-step="1">
         <span class="step-num">1</span>
         <div class="step-info">
           <strong>Source</strong>
-          <small>Bulletin & PCO</small>
+          <small>{{ 'Bulletin' if guest else 'Bulletin & PCO' }}</small>
         </div>
       </div>
       <div class="step-divider"></div>
@@ -136,7 +140,7 @@
       <div class="wizard-step" data-step="4">
         <span class="step-num">4</span>
         <div class="step-info">
-          <strong>Publish</strong>
+          <strong>{{ 'Download' if guest else 'Publish' }}</strong>
           <small>Generate Slides</small>
         </div>
       </div>
@@ -151,10 +155,11 @@
         <div class="section-head">
           <div>
             <div class="eyebrow">STEP 1 OF 4</div>
-            <h2 id="builder-title">Choose Service Source</h2>
+            <h2 id="builder-title">{{ 'Paste the Bulletin' if guest else 'Choose Service Source' }}</h2>
           </div>
         </div>
 
+        {% if not guest %}
         <div class="source-tabs" role="tablist">
           <button class="source-tab active" data-tab="bulletin" type="button" role="tab">
             <span class="tab-icon">📄</span> 1. Bulletin (Google Doc)
@@ -191,7 +196,8 @@
           </label>
           <button type="button" id="import-word-btn" class="action-button secondary-btn" style="margin-top:9px"><span>Import Word Bulletin →</span></button>
 
-          <div id="paste-box" class="paste-box" hidden>
+          {% endif %}
+          <div id="paste-box" class="paste-box"{% if not guest %} hidden{% endif %}>
             <label class="field-label">
               Paste bulletin text (Order of Worship)
               <textarea id="bulletin-paste-text" rows="6" placeholder="Paste your Sunday bulletin text here (Call to Worship, Hymns, Scripture, Sermon, etc.)..."></textarea>
@@ -200,6 +206,7 @@
               <span>Parse Pasted Text & Continue →</span>
             </button>
           </div>
+        {% if not guest %}
         </div>
 
         <!-- Tab 2: Combine Bulletin + Planning Center -->
@@ -268,6 +275,7 @@
           </label>
           <small class="template-hint">Generated slide decks will be moved into this folder and linked here for editing.</small>
         </div>
+        {% endif %}
       </div>
 
       <!-- ========================================== -->
@@ -337,7 +345,7 @@
             <span>← Back to Review Items</span>
           </button>
           <button type="button" class="action-button primary-btn" data-goto-step="4">
-            <span>Next: Publish to Google Drive →</span>
+            <span>{{ 'Next: Download Slides →' if guest else 'Next: Publish to Google Drive →' }}</span>
           </button>
         </div>
       </div>
@@ -349,7 +357,7 @@
         <div class="section-head">
           <div>
             <div class="eyebrow">STEP 4 OF 4</div>
-            <h2>Generate & Publish</h2>
+            <h2>{{ 'Download Slides' if guest else 'Generate & Publish' }}</h2>
           </div>
         </div>
 
@@ -358,12 +366,17 @@
           <div class="publish-card-body">
             <strong id="publish-summary-title">Sunday Worship Service</strong>
             <p id="publish-summary-desc">Ready to generate 0 slides using the standardized CPC template.</p>
+            {% if not guest %}
             <div class="template-badge">
               <span>Template:</span> <code id="publish-template-label">15zT3vmtW0ZYXYgm57qIkOAaLcNODjuNYQeur48w_oNw</code>
             </div>
+            {% endif %}
           </div>
         </div>
 
+        {% if guest %}
+        <button id="download-button" class="create-button" type="button">Download PowerPoint (.pptx)</button>
+        {% else %}
         <div class="publish-row">
           <div class="output-choice">
             <span class="field-label">DESTINATIONS IN GOOGLE DRIVE</span>
@@ -395,6 +408,7 @@
 
         <div id="created-links" class="created-links" hidden></div>
 
+        {% endif %}
         <div class="wizard-nav-row" style="margin-top: 25px;">
           <button type="button" class="action-button quiet-btn" data-goto-step="3">
             <span>← Back to Slide Preview</span>
