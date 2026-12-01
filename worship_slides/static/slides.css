@@ -98,3 +98,56 @@
 .publish-progress{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px;background:#10263c55;border:1px solid #ffffff15;border-radius:9px;font-size:11px;color:#c5def5}
 .progress-spinner{height:16px;width:16px;border:2px solid #ffffff33;border-top-color:#70b6eb;border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+[data-guest="1"] .slide-preview-card {
+  aspect-ratio: 11.4 / 7.5;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 3px;
+  background: #000;
+  border: 0;
+  container-type: inline-size;
+}
+[data-guest="1"] .slide-preview-card::after {
+  content: "";
+  flex: 0 0 4.4%;
+  background: linear-gradient(90deg, #f17f31, #b52905);
+}
+[data-guest="1"] .slide-preview-head {
+  display: block;
+  margin: 0;
+  padding: 2.5%;
+  border: 0;
+  background: linear-gradient(90deg, #f17f31, #b52905);
+}
+[data-guest="1"] .slide-preview-title {
+  max-width: none;
+  border: 1px solid #fff;
+  padding: 2% 2.5%;
+  color: #fff;
+  font: bold clamp(10px, 4.6cqw, 24px) "Hind Guntur", sans-serif;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+[data-guest="1"] .slide-preview-body {
+  display: block;
+  padding: 4%;
+  color: #fff;
+  font: clamp(10px, 4.6cqw, 24px) "Hind Guntur", sans-serif;
+}
+[data-guest="1"] .slide-preview-card[data-category="song"] .slide-preview-head {
+  border-top: 5px solid transparent;
+  border-image: linear-gradient(90deg, #f17f31, #b52905) 1;
+  background: #000;
+}
+[data-guest="1"] .slide-preview-card[data-category="song"] .slide-preview-title {
+  border: 0;
+  color: #b7b7b7;
+  text-align: center;
+}
+[data-guest="1"] .slide-preview-card[data-category="song"] .slide-preview-body {
+  align-content: center;
+  text-align: center;
+  font-size: clamp(11px, 5.4cqw, 29px);
+  font-weight: 600;
+}

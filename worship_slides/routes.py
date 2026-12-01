@@ -152,7 +152,11 @@ def workspace():
 def guest_workspace():
     if "slides_csrf" not in session:
         session["slides_csrf"] = uuid.uuid4().hex
-    return render_template("slides_workspace.html", guest=True, csrf_token=session["slides_csrf"])
+    client_id = os.getenv("SLIDES_GUEST_GOOGLE_CLIENT_ID", "").strip()
+    return render_template(
+        "slides_workspace.html", guest=True, csrf_token=session["slides_csrf"],
+        guest_google_client_id=client_id,
+    ), 200, {"Cross-Origin-Opener-Policy": "same-origin-allow-popups"}
 
 
 def _guest_payload():
@@ -191,6 +195,7 @@ def guest_parse():
 def guest_download():
     from pptx import Presentation
     from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
     from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
     from pptx.util import Inches, Pt
 
@@ -213,28 +218,46 @@ def guest_download():
         return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", "", value)
 
     deck = Presentation()
-    deck.slide_width = Inches(13.333)
+    deck.slide_width = Inches(11.4)
     deck.slide_height = Inches(7.5)
     deck.core_properties.title = xml_text(title[:160])
     for entry in slides:
         slide = deck.slides.add_slide(deck.slide_layouts[6])
-        background = slide.background.fill
-        background.solid()
-        background.fore_color.rgb = RGBColor.from_string("0B1F35")
+        slide.background.fill.solid()
+        slide.background.fill.fore_color.rgb = RGBColor.from_string("000000")
+        is_song = entry.get("category") == "song"
+        for top, height in ((0, 0.33 if is_song else 1.5), (7.17, 0.33)):
+            band = slide.shapes.add_shape(
+                MSO_SHAPE.RECTANGLE, 0, Inches(top), deck.slide_width, Inches(height),
+            )
+            band.line.fill.background()
+            band.fill.gradient()
+            band.fill.gradient_angle = 0
+            band.fill.gradient_stops[0].color.rgb = RGBColor.from_string("F17F31")
+            band.fill.gradient_stops[1].color.rgb = RGBColor.from_string("B52905")
         for field, top, height, size, color in (
-            ("title", 0.65, 1.35, 36, "B9DDF7"),
-            ("content", 2.05, 4.75, 32, "FFFFFF"),
+            ("title", 0.37 if is_song else 0.28, 0.76 if is_song else 0.94,
+             30 if is_song else 38, "B7B7B7" if is_song else "FFFFFF"),
+            ("content", 1.4 if is_song else 1.8, 5.4 if is_song else 5.1,
+             46 if is_song else 38, "FFFFFF"),
         ):
-            frame = slide.shapes.add_textbox(Inches(0.8), Inches(top), Inches(11.733), Inches(height)).text_frame
-            frame.text = xml_text(entry[field])
+            box = slide.shapes.add_textbox(Inches(0.3), Inches(top), Inches(10.8), Inches(height))
+            if field == "title" and not is_song:
+                box.line.color.rgb = RGBColor.from_string("FFFFFF")
+                box.line.width = Pt(1.5)
+            frame = box.text_frame
+            value = xml_text(entry[field])
+            frame.text = value.upper() if field == "title" else value
             frame.word_wrap = True
             frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
-            frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+            frame.vertical_anchor = MSO_ANCHOR.TOP if field == "content" and not is_song else MSO_ANCHOR.MIDDLE
             for paragraph in frame.paragraphs:
-                paragraph.alignment = PP_ALIGN.CENTER
-                paragraph.font.name = "Arial"
+                paragraph.alignment = PP_ALIGN.CENTER if is_song else PP_ALIGN.LEFT
+                paragraph.font.name = "Hind Guntur"
                 paragraph.font.size = Pt(size)
-                paragraph.font.bold = field == "title"
+                paragraph.font.bold = (field == "title" and not is_song) or (
+                    field == "content" and (is_song or paragraph.text.lstrip().startswith(("People:", "All:")))
+                )
                 paragraph.font.color.rgb = RGBColor.from_string(color)
 
     output = BytesIO()

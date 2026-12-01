@@ -37,3 +37,16 @@ Tokens and settings are stored in the app database in separate `SiteContent` rec
 3. **Combined Bulletin + Planning Center piping**:
    - Staff import the Sunday bulletin Google Doc and choose the corresponding Planning Center plan.
    - Song lyrics, musical arrangements, and order details from Planning Center are piped directly into the matching bulletin song items.
+
+## Guest export
+
+The password-free workspace is at `/slides/share/`. It uses the November 29
+projection layout as a design reference and builds a deck from the pasted text.
+
+To enable **Create Google Slides**, set `SLIDES_GUEST_GOOGLE_CLIENT_ID` to a web
+OAuth client ID with the Drive API enabled. Add `https://app.cpcnewhaven.org` as
+an authorized JavaScript origin and configure the consent audience for the
+guests who will use the tool. The browser requests `drive.file` and converts
+the deck into a native presentation in that guest's Drive. No guest token
+is sent to the CPC server or stored by Baton. Without that client ID, guests
+can download the deck and open it with Google Slides from Drive.

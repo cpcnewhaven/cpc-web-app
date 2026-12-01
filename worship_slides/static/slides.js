@@ -337,6 +337,7 @@
     slides.forEach((s, idx) => {
       const card = document.createElement('div');
       card.className = 'slide-preview-card';
+      card.dataset.category = s.category || 'liturgy';
 
       const head = document.createElement('div');
       head.className = 'slide-preview-head';
@@ -349,11 +350,12 @@
       num.className = 'slide-preview-num';
       num.textContent = `SLIDE ${String(idx + 1).padStart(2, '0')}`;
 
-      head.append(title, num);
+      head.append(title);
+      if (!isGuest) head.append(num);
 
       const bodyEl = document.createElement('div');
       bodyEl.className = 'slide-preview-body';
-      bodyEl.textContent = s.content || '(Title slide / Instrumental)';
+      bodyEl.textContent = s.content || (isGuest ? '' : '(Title slide / Instrumental)');
 
       card.append(head, bodyEl);
       slidesPreviewGrid.append(card);
@@ -370,7 +372,7 @@
 
     if (publishSummaryTitle) publishSummaryTitle.textContent = title;
     if (publishSummaryDesc) {
-      publishSummaryDesc.textContent = isGuest ? `${total} slides ready to download.` : `Ready to generate ${total} slides using the standardized CPC template.`;
+      publishSummaryDesc.textContent = isGuest ? `${total} slides ready to export.` : `Ready to generate ${total} slides using the standardized CPC template.`;
     }
     if (publishTemplateLabel) {
       const tMatch = tplUrl.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || [null, tplUrl || 'Standardized CPC Template'];
@@ -583,7 +585,83 @@
     });
   }
 
-  // Create Files (Google Slides / Doc)
+  async function buildGuestDeck(title) {
+    const response = await fetch('/slides/share/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify({ title, slides: getAllSlideObjects() }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error);
+    }
+    return response.blob();
+  }
+
+  const guestGoogleButton = document.querySelector('#guest-google-button');
+  if (guestGoogleButton) {
+    const result = document.querySelector('#guest-google-result');
+    const scope = 'https://www.googleapis.com/auth/drive.file';
+
+    guestGoogleButton.addEventListener('click', async () => {
+      const oauth = window.google?.accounts?.oauth2;
+      if (!oauth) {
+        showNotice('Google authorization could not load. Reload and try again.');
+        return;
+      }
+      guestGoogleButton.disabled = true;
+      hideNotice();
+      try {
+        const token = await new Promise((resolve, reject) => {
+          const client = oauth.initTokenClient({
+            client_id: body.dataset.guestGoogleClientId,
+            scope,
+            include_granted_scopes: false,
+            callback: resolve,
+            error_callback: () => reject(new Error('Google authorization was interrupted. Try again and allow the pop-up.')),
+          });
+          client.requestAccessToken();
+        });
+        if (!token.access_token || !oauth.hasGrantedAllScopes(token, scope)) {
+          throw new Error('Allow Google Drive access to save the new slides.');
+        }
+
+        const title = docTitleInput.value.trim() || 'Sunday Worship Service';
+        const deck = await buildGuestDeck(title);
+        const boundary = crypto.randomUUID();
+        const metadata = JSON.stringify({ name: title, mimeType: 'application/vnd.google-apps.presentation' });
+        const upload = new Blob([
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,
+          `--${boundary}\r\nContent-Type: ${deck.type}\r\n\r\n`,
+          deck,
+          `\r\n--${boundary}--\r\n`,
+        ]);
+        const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token.access_token}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body: upload,
+        });
+        if (!response.ok) throw new Error('Google Drive could not create the slide deck. Try again.');
+        const { id } = await response.json();
+        if (!id) throw new Error('Google Drive did not return a link for the new deck.');
+        const link = document.createElement('a');
+        link.href = `https://docs.google.com/presentation/d/${encodeURIComponent(id)}/edit`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Open new Google Slides deck ↗';
+        result.replaceChildren(link);
+        result.hidden = false;
+      } catch (error) {
+        showNotice(error.message || 'Could not create Google Slides.');
+      } finally {
+        guestGoogleButton.disabled = false;
+      }
+    });
+  }
+
   const downloadButton = document.querySelector('#download-button');
   if (downloadButton) {
     downloadButton.addEventListener('click', async () => {
@@ -591,16 +669,7 @@
       hideNotice();
       const title = docTitleInput.value.trim() || 'Sunday Worship Service';
       try {
-        const response = await fetch('/slides/share/download', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-          body: JSON.stringify({ title, slides: getAllSlideObjects() }),
-        });
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error);
-        }
-        const url = URL.createObjectURL(await response.blob());
+        const url = URL.createObjectURL(await buildGuestDeck(title));
         const link = document.createElement('a');
         link.href = url;
         link.download = `${title}.pptx`;
