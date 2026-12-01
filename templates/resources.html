@@ -587,11 +587,9 @@ body.theme-white .resources-empty-state h3 {
     border-left: 4px solid #0052a3;
     border-radius: var(--radius-lg, 16px);
     box-shadow: var(--res-shadow);
-    padding: 1.75rem 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    display: grid;
+    gap: 1rem;
     position: relative;
     overflow: hidden;
 }
@@ -645,7 +643,6 @@ body.theme-white .help-panel-text p {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.65rem;
-    flex-shrink: 0;
 }
 
 .help-btn {
@@ -720,11 +717,6 @@ body.theme-white .help-btn-outline:hover span {
         grid-template-columns: 130px 1fr;
         gap: 1.25rem;
     }
-    .resources-help-panel {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 1.5rem;
-    }
 }
 
 @media (max-width: 600px) {
@@ -764,9 +756,9 @@ body.theme-white .help-btn-outline:hover span {
             <span class="resources-eyebrow">
                 Spiritual Growth & Discipleship
             </span>
-            <h1>Spiritual Resources</h1>
+            <h1>Resources</h1>
             <p>
-                Scriptures, reading recommendations, prayer tools, and teaching materials to encourage and equip your daily walk with Christ.
+                Find Bible study and prayer resources, church forms, and ministry handbooks.
             </p>
 
             <!-- Live Search Bar -->
@@ -791,8 +783,8 @@ body.theme-white .help-btn-outline:hover span {
             <div class="book-spotlight-grid">
                 <div class="book-spotlight-cover">
                     <img
-                        src="{{ site_content.get('pastors_book_image_url', 'https://m.media-amazon.com/images/I/41VLz4wzqrL._SY445_SX342_FMwebp_.jpg') }}"
-                        alt="Cover of {{ site_content.get('pastors_book_title', 'Life Together') }}"
+                        src="{{ site_content.get('pastors_book_image_url') }}"
+                        alt="Cover of {{ site_content.get('pastors_book_title') }}"
                         loading="lazy"
                     >
                 </div>
@@ -800,22 +792,20 @@ body.theme-white .help-btn-outline:hover span {
                     <div class="book-spotlight-badge">
                         {{ site_content.get('pastors_book_label', "Pastor's Current Book Pick") }}
                     </div>
-                    <h3 id="featured-book-heading">{{ site_content.get('pastors_book_title', 'Life Together') }}</h3>
-                    <div class="book-spotlight-author">by {{ site_content.get('pastors_book_author', 'Dietrich Bonhoeffer') }}</div>
+                    <h3 id="featured-book-heading">{{ site_content.get('pastors_book_title') }}</h3>
+                    <div class="book-spotlight-author">by {{ site_content.get('pastors_book_author') }}</div>
                     <p class="book-spotlight-desc">
-                        {% if site_content.get('pastors_book_description') %}
-                            {{ site_content.get('pastors_book_description') | striptags }}
-                        {% else %}
-                            In <em>Life Together</em>, Dietrich Bonhoeffer presents a profound and practical theology of Christian community, fellowship, shared prayer, and daily grace that speaks directly into congregational life.
-                        {% endif %}
+                        {{ site_content.get('pastors_book_description', '') | striptags | truncate(200) }}
                     </p>
                     <div class="book-spotlight-actions">
                         <a href="{{ url_for('pastors_book') }}" class="book-spotlight-btn book-spotlight-btn-primary">
                             <span>Read Full Recommendation &rarr;</span>
                         </a>
-                        <a href="https://www.amazon.com/dp/0060608528" target="_blank" rel="noopener noreferrer" class="book-spotlight-btn book-spotlight-btn-secondary">
-                            <span>View on Amazon</span>
+                        {% if site_content.get('pastors_book_cta_link') %}
+                        <a href="{{ site_content['pastors_book_cta_link'] }}" target="_blank" rel="noopener noreferrer" class="book-spotlight-btn book-spotlight-btn-secondary">
+                            <span>{{ site_content.get('pastors_book_cta_text') or 'View Book' }}</span>
                         </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -826,23 +816,27 @@ body.theme-white .help-btn-outline:hover span {
         <nav class="resources-filter-nav" aria-label="Resource Categories">
             <button type="button" class="res-filter-pill active" data-category="all">
                 <span>All Resources</span>
-                <span class="pill-count" id="count-all">16</span>
+                <span class="pill-count"></span>
             </button>
             <button type="button" class="res-filter-pill" data-category="bible-study">
                 <span>Scripture & Study</span>
-                <span class="pill-count">4</span>
+                <span class="pill-count"></span>
             </button>
             <button type="button" class="res-filter-pill" data-category="prayer">
                 <span>Prayer & Care</span>
-                <span class="pill-count">4</span>
+                <span class="pill-count"></span>
             </button>
             <button type="button" class="res-filter-pill" data-category="ministry">
                 <span>Community & LifeGroups</span>
-                <span class="pill-count">4</span>
+                <span class="pill-count"></span>
             </button>
             <button type="button" class="res-filter-pill" data-category="education">
                 <span>Theology & Audio</span>
-                <span class="pill-count">4</span>
+                <span class="pill-count"></span>
+            </button>
+            <button type="button" class="res-filter-pill" data-category="forms">
+                <span>Forms & Handbooks</span>
+                <span class="pill-count"></span>
             </button>
         </nav>
 
@@ -918,13 +912,13 @@ body.theme-white .help-btn-outline:hover span {
                     <p>Intercession, pre-service prayer gatherings, and pastoral support for life's seasons.</p>
                 </div>
                 <div class="res-items-list">
-                    <a href="{{ url_for('resources_prayer') }}#request" class="res-item-link" data-search="submit prayer request intercession petition confidential elders pastoral team">
+                    <a href="https://cpcnewhaven.ccbchurch.com/goto/forms/2/responses/new" class="res-item-link" data-search="submit prayer request intercession petition praise">
                         <div class="res-item-content">
                             <div class="res-item-title-row">
                                 <span class="res-item-title">Submit a Prayer Request</span>
                                 <span class="res-item-tag">Online Form</span>
                             </div>
-                            <p class="res-item-desc">Share personal burdens, petitions, and praises directly with our pastors & prayer chain.</p>
+                            <p class="res-item-desc">Send a request to the church office. Requests are shared in the congregation’s weekly prayer email.</p>
                         </div>
                         <span class="res-item-action">&rarr;</span>
                     </a>
@@ -1070,6 +1064,65 @@ body.theme-white .help-btn-outline:hover span {
                 </div>
             </article>
 
+            {% set form_groups = [
+                ("Member Access & Care", [
+                    ("Church Community Builder (CCB) Member Login", "https://cpcnewhaven.ccbchurch.com/goto/login",
+                     "Sign in to access the member directory, manage your groups, and register for events."),
+                    ("Mercy Fund Application", "https://cpcnewhaven.ccbchurch.com/goto/forms/mercy-fund-application",
+                     "Apply online for financial assistance."),
+                    ("Mercy Fund Application (PDF)", "https://storage.googleapis.com/cpc-public-website/forms/cpc-mercy-fund-application-2020.pdf",
+                     "Download the application to complete and return to the church office."),
+                ]),
+                ("Building Use & Insurance", [
+                    ("Building Use Request Form", "https://cpcnewhaven.ccbchurch.com/goto/forms/12/responses/new",
+                     "Request the sanctuary or another church space for an event."),
+                    ("Building Use Fees and Policies (PDF)", "https://storage.googleapis.com/cpc-public-website/forms/buildingusefees_2017.pdf",
+                     "Review rates and guidelines for using church space."),
+                    ("Certificate of Insurance (COI) Request Form", "https://cpcnewhaven.ccbchurch.com/goto/forms/47/responses/new",
+                     "Request proof of coverage for a church-sponsored activity at an outside venue."),
+                ]),
+                ("Expenses & Reimbursements", [
+                    ("Reimbursement Form (Excel)", "https://storage.googleapis.com/cpc-public-website/forms/expense-reimbursement-form-master-cpc.xlsx",
+                     "Request reimbursement for a church expense you paid personally. Include your receipts."),
+                    ("Direct Expense Form (Excel)", "https://files.cpcnewhaven.org/forms/direct-expense-payment-request-master-cpc-v2.xlsx",
+                     "Request payment before a church expense is incurred."),
+                    ("Request the Mileage Reimbursement Form", "mailto:admin@cpcnewhaven.org?subject=Mileage%20Reimbursement%20Form%20Request",
+                     "Email the church office for the mileage form."),
+                    ("Submit Expense Forms", "mailto:cpc@cfounlimited.com",
+                     "Email completed expense and reimbursement forms."),
+                    ("Request the Tax Exempt Form", "mailto:admin@cpcnewhaven.org?subject=Tax%20Exempt%20Form%20Request",
+                     "Email the church office for the tax exemption letter and Cert 119."),
+                    ("IRS Mileage Guidance", "https://www.irs.gov/tax-professionals/standard-mileage-rates",
+                     "Review the IRS guidance linked from the church forms page."),
+                ]),
+                ("Leadership & Worship Guides", [
+                    ("Leadership Handbook", "https://docs.google.com/document/d/1vyI9pKrBZASNBKpSEdzTlGQzN6bZz3of/edit",
+                     "Find CPC policies and leadership expectations. See section 7.9 for the Life Event Support Initiative."),
+                    ("Scripture Reader Guidelines (PDF)", "https://storage.googleapis.com/cpc-public-website/forms/scripturereaderguidelines.pdf",
+                     "Prepare to read Scripture during worship and use the lectern microphone."),
+                ]),
+            ] %}
+
+            {% for heading, items in form_groups %}
+            <article class="res-category-block" data-category="forms">
+                <div class="res-category-header">
+                    <h2>{{ heading }}</h2>
+                </div>
+                <div class="res-items-list">
+                    {% for title, href, description in items %}
+                    <a href="{{ href }}" class="res-item-link">
+                        <div class="res-item-content">
+                            <div class="res-item-title-row">
+                                <span class="res-item-title">{{ title }}</span>
+                            </div>
+                            <p class="res-item-desc">{{ description }}</p>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </article>
+            {% endfor %}
+
         </div>
 
         <!-- 5. Assistance Banner -->
@@ -1101,15 +1154,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('resourceSearchInput');
     const searchClear = document.getElementById('resourceSearchClear');
     const resetSearchBtn = document.getElementById('resetSearchBtn');
-    const filterPills = document.querySelectorAll('.res-filter-pill');
+    const filterPills = document.querySelectorAll('.res-filter-pill[data-category]');
     const categoryBlocks = document.querySelectorAll('.res-category-block');
     const allItems = document.querySelectorAll('.res-item-link');
     const emptyState = document.getElementById('resourcesEmptyState');
-    const countAll = document.getElementById('count-all');
-
-    if (countAll) {
-        countAll.textContent = allItems.length;
-    }
+    filterPills.forEach(pill => {
+        const category = pill.dataset.category;
+        const items = category === 'all'
+            ? allItems
+            : document.querySelectorAll(`.res-category-block[data-category="${category}"] .res-item-link`);
+        pill.querySelector('.pill-count').textContent = items.length;
+    });
 
     let activeCategory = 'all';
 

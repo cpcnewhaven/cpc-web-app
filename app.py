@@ -34,6 +34,8 @@ import io
 import hmac
 import hashlib
 
+from pastors_book_content import PASTORS_BOOK_DEFAULTS, current_pastors_book
+
 # Optional integration with Google Cloud Storage for media
 try:
     from google.cloud import storage
@@ -814,12 +816,12 @@ SUBPAGE_CONFIGS = {
         'keys': [
             ('pastors_book_active', 'Show Book Pick (True/False)', 'True'),
             ('pastors_book_label', 'Label', "Pastor's Book Pick"),
-            ('pastors_book_title', 'Book Title', 'Life Together'),
-            ('pastors_book_author', 'Author', 'Dietrich Bonhoeffer'),
-            ('pastors_book_description', 'Recommendation Text', "A modern classic, we're treading into deep waters with this one! Written by pastor-theologian and martyr, Life Together is Bonhoeffer's vision for the Christian life, both individually and communally. Copies in the foyer — suggested donation of $15."),
-            ('pastors_book_image_url', 'Book Cover URL', 'https://m.media-amazon.com/images/I/41VLz4wzqrL._SY445_SX342_FMwebp_.jpg'),
-            ('pastors_book_cta_text', 'CTA Text', 'Suggested donation of $15'),
-            ('pastors_book_cta_link', 'External Purchase Link (optional)', ''),
+            ('pastors_book_title', 'Book Title', PASTORS_BOOK_DEFAULTS['pastors_book_title']),
+            ('pastors_book_author', 'Author', PASTORS_BOOK_DEFAULTS['pastors_book_author']),
+            ('pastors_book_description', 'Recommendation Text', PASTORS_BOOK_DEFAULTS['pastors_book_description']),
+            ('pastors_book_image_url', 'Book Cover URL', PASTORS_BOOK_DEFAULTS['pastors_book_image_url']),
+            ('pastors_book_cta_text', 'CTA Text', PASTORS_BOOK_DEFAULTS['pastors_book_cta_text']),
+            ('pastors_book_cta_link', 'External Purchase Link (optional)', PASTORS_BOOK_DEFAULTS['pastors_book_cta_link']),
         ]
     },
     'homepage': {
@@ -964,6 +966,8 @@ def admin_subpage_edit():
 
     # Load current values
     rows = {r.key: r.value for r in SiteContent.query.all()}
+    if active_page == 'pastors_book':
+        rows = current_pastors_book(rows)
     fields = []
 
     # Fetch sermon series for the homepage dropdown only. This must stay
@@ -1283,7 +1287,7 @@ def live():
 @app.route('/resources')
 def resources():
     site_content = {r.key: r.value for r in SiteContent.query.all()}
-    return render_template('resources.html', site_content=site_content)
+    return render_template('resources.html', site_content=current_pastors_book(site_content))
 
 @app.route('/resources/prayer')
 @app.route('/resources/prayer-guide')
@@ -1318,7 +1322,7 @@ def resources_sunday_school_curriculum():
 @app.route('/pastors-book')
 def pastors_book():
     site_content = {r.key: r.value for r in SiteContent.query.all()}
-    return render_template('pastors_book.html', site_content=site_content)
+    return render_template('pastors_book.html', site_content=current_pastors_book(site_content))
 
 @app.route('/media')
 def media():

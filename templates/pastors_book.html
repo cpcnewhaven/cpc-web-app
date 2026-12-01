@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ site_content.get('pastors_book_title', 'Pastor\'s Book Pick') }} - CPC New Haven{% endblock %}
+{% block title %}{{ site_content.get('pastors_book_title') }} - CPC New Haven{% endblock %}
 
 {% block head %}
 <style>
@@ -131,25 +131,23 @@
     <div class="container">
         <div class="book-container">
             <div class="book-cover-wrapper">
-                <img src="{{ site_content.get('pastors_book_image_url', 'https://m.media-amazon.com/images/I/41VLz4wzqrL._SY445_SX342_FMwebp_.jpg') }}"
-                     alt="{{ site_content.get('pastors_book_title', 'Book Cover') }}"
+                <img src="{{ site_content.get('pastors_book_image_url') }}"
+                     alt="{{ site_content.get('pastors_book_title') }}"
                      loading="lazy" class="book-cover">
             </div>
             <div class="book-content">
                 <span class="book-badge">{{ site_content.get('pastors_book_label', 'Pastor\'s Book Pick') }}</span>
-                <h1>{{ site_content.get('pastors_book_title', 'Life Together') }}</h1>
-                <div class="book-author">by {{ site_content.get('pastors_book_author', 'Dietrich Bonhoeffer') }}</div>
+                <h1>{{ site_content.get('pastors_book_title') }}</h1>
+                <div class="book-author">by {{ site_content.get('pastors_book_author') }}</div>
                 
                 <div class="book-description">
-                    {{ site_content.get('pastors_book_description', 'A modern classic...') | safe }}
+                    {{ site_content.get('pastors_book_description', '') | safe }}
                 </div>
 
                 <div class="book-info-card">
-                    <h3>Available in the Foyer</h3>
-                    <p>Copies of this book are available at the back of the sanctuary for a suggested donation of $15.</p>
                     <div class="cta-container">
                         {% if site_content.get('pastors_book_cta_link') %}
-                        <a href="{{ site_content.get('pastors_book_cta_link') }}" class="btn btn-primary" target="_blank" rel="noopener">Purchase Online</a>
+                        <a href="{{ site_content.get('pastors_book_cta_link') }}" class="btn btn-primary" target="_blank" rel="noopener">{{ site_content.get('pastors_book_cta_text') or 'View Book' }}</a>
                         {% endif %}
                         <a href="/resources" class="btn btn-secondary">More Resources</a>
                     </div>
