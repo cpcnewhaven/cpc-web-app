@@ -770,20 +770,6 @@ body.theme-blue .sermon-skeleton-shimmer {
     font-size: 0.82rem;
     opacity: 0.85;
 }
-.sermon-esv-tag {
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding: 0.1rem 0.35rem;
-    border-radius: 4px;
-    background: rgba(2, 132, 199, 0.15);
-    margin-left: 0.25rem;
-}
-.sermon-book-link:hover .sermon-esv-tag {
-    background: rgba(255, 255, 255, 0.25);
-    color: #ffffff;
-}
 
 body.theme-blue .sermon-book-link {
     background: rgba(56, 189, 248, 0.12);
@@ -795,10 +781,6 @@ body.theme-blue .sermon-book-link:hover {
     color: #ffffff !important;
     border-color: #38bdf8;
     box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
-}
-body.theme-blue .sermon-esv-tag {
-    background: rgba(56, 189, 248, 0.2);
-    color: #e0f2fe;
 }
 
 .results-count {
@@ -1958,10 +1940,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <h3 class="sermon-title">${sermon.title}</h3>
                     <div class="sermon-passage-row">
                         ${displayRef ? `
-                            <a href="${esc(esvUrl)}" class="sermon-book-link" title="Read ${esc(displayRef)} in ESV Bible" target="_blank">
+                            <a href="${esc(esvUrl)}" class="sermon-book-link" title="Read ${esc(displayRef)}" target="_blank">
                                 <i class="fas fa-book-bible" aria-hidden="true"></i>
                                 <span class="sermon-passage-text">${esc(displayRef)}</span>
-                                <span class="sermon-esv-tag">ESV &rarr;</span>
                             </a>
                         ` : ''}
                     </div>
@@ -2061,8 +2042,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 </td>
                 <td>
                     ${displayRef ? `
-                        <a href="${esc(esvUrl)}" class="sermon-book-link" style="padding: 0.2rem 0.55rem; font-size: 0.78rem;" title="Read ${esc(displayRef)} in ESV Bible" target="_blank">
-                            <i class="fas fa-book-bible"></i> ${esc(displayRef)} <span class="sermon-esv-tag">ESV</span>
+                        <a href="${esc(esvUrl)}" class="sermon-book-link" style="padding: 0.2rem 0.55rem; font-size: 0.78rem;" title="Read ${esc(displayRef)}" target="_blank">
+                            <i class="fas fa-book-bible"></i> ${esc(displayRef)}
                         </a>
                     ` : '<span style="color:#8898aa;">-</span>'}
                 </td>
