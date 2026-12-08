@@ -3532,7 +3532,9 @@ def api_search():
                 joinedload(Sermon.book)
             )
 
-            sermon_hits = q.order_by(Sermon.date.desc()).limit(100).all()
+            q = q.order_by(Sermon.date.desc())
+            # The sermons page asks for type=sermons and shows every match; mixed searches stay capped.
+            sermon_hits = q.all() if content_type == 'sermons' else q.limit(100).all()
 
             # Find single next-upcoming sermon (inactive, nearest future date, has a title)
             next_upcoming = None

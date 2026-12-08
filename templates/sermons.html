@@ -891,7 +891,7 @@ body.theme-blue .sermons-page { --list-bg: #102c48; --list-text: #f1f6ff; --list
 .sermons-page .search-container input::placeholder { color: var(--list-muted); }
 .sermons-page .filter-controls select option { background: var(--list-bg); color: var(--list-text); }
 .sermons-page .table-responsive { background: var(--list-bg); border: 1px solid var(--list-line); box-shadow: 0 6px 22px #102c4810; backdrop-filter: none; }
-.sermons-page .sermons-table { width: 100%; min-width: 760px; table-layout: fixed; }
+.sermons-page .sermons-table { width: 100%; min-width: 0; max-width: 100%; table-layout: fixed; }
 .sermons-page .sermons-table thead { background: #163c64; }
 .sermons-page .sermons-table th { color: #fff; padding: 0.85rem; }
 .sermons-page .sermons-table td { display: table-cell; color: var(--list-muted); border-bottom: 1px solid var(--list-line); padding: 1rem 0.85rem; font-size: 0.88rem; vertical-align: middle; max-width: none; }
@@ -1296,6 +1296,23 @@ body.theme-blue .cal-ref { color: rgba(255, 255, 255, 0.85); }
 body.theme-blue .cal-door.is-latest { background: rgba(0, 60, 130, 0.45); border-color: #4a9eff; }
 body.theme-blue .cal-door.is-closed { background: #0b61c3; border-color: #0b61c3; }
 body.theme-blue .cal-door.is-closed .cal-num { color: #ffffff; }
+/* List view: never scroll sideways. When the column is narrow, each row stacks. */
+.sermons-page .table-responsive { overflow-x: hidden; container-type: inline-size; }
+.sermons-page .sermons-table td { overflow-wrap: anywhere; }
+@container (max-width: 720px) {
+    .sermons-page .sermons-table,
+    .sermons-page .sermons-table tbody,
+    .sermons-page .sermons-table tr,
+    .sermons-page .sermons-table td { display: block !important; width: 100% !important; }
+    .sermons-page .sermons-table thead { display: none; }
+    .sermons-page .sermons-table tbody tr { padding: 0.85rem 1rem; border-bottom: 1px solid var(--list-line); }
+    .sermons-page .sermons-table td { border-bottom: 0 !important; padding: 0.15rem 0 !important; }
+    .sermons-page .sermons-table td:nth-child(1) { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .sermons-page .sermons-table td:nth-child(2) { font-size: 1rem; }
+    .sermons-page .sermons-table td:nth-child(5) { padding-top: 0.5rem !important; }
+    .sermons-page .sermons-table td:nth-child(3):has(> span:only-child),
+    .sermons-page .sermons-table td:nth-child(4):has(> span:only-child:not(.sermon-passage)) { display: none !important; }
+}
 /* end no-pill */
 </style>
 {% endblock %}
@@ -1880,7 +1897,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 75);
 
         try {
-            let url = `/api/search?type=sermons&page=${currentPage}&per_page=20`;
+            let url = `/api/search?type=sermons&page=${currentPage}&per_page=1000`;
             if (currentQuery) url += `&q=${encodeURIComponent(currentQuery)}`;
             if (currentSpeaker) url += `&speaker=${encodeURIComponent(currentSpeaker)}`;
             if (currentSeries) url += `&series_id=${encodeURIComponent(currentSeries)}`;
