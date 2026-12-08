@@ -1045,12 +1045,11 @@ body.theme-blue .series-chip.highlight-current .chip-badge {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(135deg, #0a2544 0%, #0052a3 100%);
+    background: #0052a3;
     color: #ffffff;
     padding: 1.1rem 1.4rem;
     border-radius: 14px;
     margin-bottom: 1.25rem;
-    box-shadow: 0 8px 24px rgba(10, 37, 68, 0.15);
     gap: 1rem;
     flex-wrap: wrap;
 }
@@ -1074,11 +1073,13 @@ body.theme-blue .series-chip.highlight-current .chip-badge {
     font-size: 0.86rem;
 }
 .series-spotlight-clear {
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 999px;
+    background: none;
+    border: 0;
+    border-radius: 0;
     color: #ffffff;
-    padding: 0.45rem 0.95rem;
+    padding: 0.2rem 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
     font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
@@ -1086,8 +1087,8 @@ body.theme-blue .series-chip.highlight-current .chip-badge {
     white-space: nowrap;
 }
 .series-spotlight-clear:hover {
-    background: rgba(255, 255, 255, 0.28);
-    border-color: #ffffff;
+    background: none;
+    text-decoration-thickness: 2px;
 }
 
 /* Group Headers within Card Grid */
