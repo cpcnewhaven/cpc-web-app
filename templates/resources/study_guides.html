@@ -334,7 +334,7 @@ body.theme-blue .method-step-card { background: #173653; }
                     </div>
                     <div class="series-guide-actions">
                         <a href="{{ url_for('sermons') }}?series=Acts" class="guide-btn guide-btn-primary">Browse Acts Sermons</a>
-                        <a href="{{ url_for('esv') }}?book=Acts&chapter=1" class="guide-btn guide-btn-outline">Read Acts in ESV</a>
+                        {# ESV reader link hidden for now: <a href="{{ url_for('esv') }}?book=Acts&chapter=1" class="guide-btn guide-btn-outline">Read Acts in ESV</a> #}
                     </div>
                 </div>
 
@@ -349,7 +349,7 @@ body.theme-blue .method-step-card { background: #173653; }
                     </div>
                     <div class="series-guide-actions">
                         <a href="{{ url_for('sermons') }}?series=Luke" class="guide-btn guide-btn-primary">Browse Luke Sermons</a>
-                        <a href="{{ url_for('esv') }}?book=Luke&chapter=1" class="guide-btn guide-btn-outline">Read Luke in ESV</a>
+                        {# ESV reader link hidden for now: <a href="{{ url_for('esv') }}?book=Luke&chapter=1" class="guide-btn guide-btn-outline">Read Luke in ESV</a> #}
                     </div>
                 </div>
             </div>
@@ -438,9 +438,11 @@ body.theme-blue .method-step-card { background: #173653; }
                 <a href="https://www.esv.org/resources/reading-plans/" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.75rem 1.4rem; background:#0052a3; color:#fff; border-radius:10px; font-weight:700; text-decoration:none;">
                     Crossway ESV Reading Plans Track &rarr;
                 </a>
+                {# ESV reader link hidden for now
                 <a href="{{ url_for('esv') }}" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.75rem 1.4rem; background:var(--s-card-bg); border:1px solid var(--s-border); color:var(--s-text); border-radius:10px; font-weight:600; text-decoration:none;">
                     Launch CPC ESV Web Bible Reader
                 </a>
+                #}
             </div>
         </section>
     </div>
