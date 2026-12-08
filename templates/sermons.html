@@ -1260,6 +1260,41 @@ body.theme-blue .sermons-page .sermon-series-label .series-badge-dot { color: #7
 body.theme-blue .series-chip { color: #a8c5e5 !important; border-left-color: #34506c !important; }
 body.theme-blue .series-chip.active { color: #ffffff !important; }
 body.theme-blue .series-chip .chip-badge { color: #7dd3fc !important; }
+/* Series calendar */
+.series-calendar { margin: 0 0 1.5rem; padding: 1.25rem; background: #ffffff; border: 1px solid #dce5ef; border-radius: 16px; }
+.series-calendar-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; }
+.series-calendar-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+.series-calendar-count { font-size: 0.8rem; color: #64748b; }
+.series-calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.6rem; }
+.cal-door {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0.35rem;
+    min-height: 112px; padding: 0.7rem 0.75rem; text-align: left; cursor: pointer;
+    background: #f8fbfe; border: 1px solid #dce5ef; border-radius: 10px; color: #0f172a;
+    font-family: inherit; transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.cal-door:hover, .cal-door:focus-visible { transform: translateY(-3px); border-color: #0052a3; box-shadow: 0 8px 18px rgba(0, 82, 163, 0.14); outline: none; }
+.cal-num { font-size: 1.6rem; font-weight: 800; line-height: 1; color: #0052a3; }
+.cal-ref { font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif; font-style: italic; font-size: 0.92rem; line-height: 1.25; color: #334155; }
+.cal-date { font-size: 0.7rem; font-weight: 600; color: #64748b; }
+.cal-door.is-latest { background: #eef5fc; border: 2px solid #0052a3; }
+.cal-door.is-closed { cursor: default; background: #0052a3; border-color: #0052a3; }
+.cal-door.is-closed:hover { transform: none; box-shadow: none; }
+.cal-door.is-closed .cal-num { color: #ffffff; }
+.cal-door.is-closed .cal-ref { color: rgba(255, 255, 255, 0.85); }
+.cal-door.is-closed .cal-date { color: #bcd7f5; }
+.sermon-card.cal-flash { animation: calFlash 1.6s ease; }
+@keyframes calFlash { 0%, 60% { box-shadow: 0 0 0 3px #0284c7; } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .cal-door { transition: none; } .cal-door:hover { transform: none; } .sermon-card.cal-flash { animation: none; outline: 3px solid #0284c7; } }
+@media (max-width: 600px) { .series-calendar-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .cal-door { min-height: 96px; } .cal-num { font-size: 1.3rem; } .cal-ref { font-size: 0.82rem; } }
+body.theme-blue .series-calendar { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
+body.theme-blue .series-calendar-title { color: rgba(255, 255, 255, 0.95); }
+body.theme-blue .series-calendar-count, body.theme-blue .cal-date { color: #a8c5e5; }
+body.theme-blue .cal-door { background: rgba(0, 60, 130, 0.22); border-color: rgba(168, 208, 255, 0.2); color: rgba(255, 255, 255, 0.95); }
+body.theme-blue .cal-num { color: #7dd3fc; }
+body.theme-blue .cal-ref { color: rgba(255, 255, 255, 0.85); }
+body.theme-blue .cal-door.is-latest { background: rgba(0, 60, 130, 0.45); border-color: #4a9eff; }
+body.theme-blue .cal-door.is-closed { background: #0b61c3; border-color: #0b61c3; }
+body.theme-blue .cal-door.is-closed .cal-num { color: #ffffff; }
 /* end no-pill */
 </style>
 {% endblock %}
@@ -1311,6 +1346,15 @@ body.theme-blue .series-chip .chip-badge { color: #7dd3fc !important; }
             <button class="series-spotlight-clear" id="seriesClearBtn" type="button">
                 ✕ Show All Sermons
             </button>
+        </div>
+
+        <!-- Series calendar: one door per sermon in the selected series -->
+        <div id="seriesCalendar" class="series-calendar" hidden>
+            <div class="series-calendar-head">
+                <h3 class="series-calendar-title" id="seriesCalendarTitle">Every sermon in this series</h3>
+                <span class="series-calendar-count" id="seriesCalendarCount"></span>
+            </div>
+            <div class="series-calendar-grid" id="seriesCalendarGrid"></div>
         </div>
 
         <!-- Filter Controls -->
@@ -1501,12 +1545,73 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // ---- Series calendar (advent-calendar style grid of every sermon in a series) ----
+
+    function calText(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function calDate(iso) {
+        const [y, m, d] = String(iso || '').split('-').map(Number);
+        if (!y) return '';
+        return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+    async function loadSeriesCalendar() {
+        const wrap = document.getElementById('seriesCalendar');
+        const grid = document.getElementById('seriesCalendarGrid');
+        if (!wrap || !grid) return;
+        const token = window.__seriesCalToken = (window.__seriesCalToken || 0) + 1;
+        if (!currentSeries) { wrap.hidden = true; grid.innerHTML = ''; return; }
+        try {
+            const res = await fetch(`/api/search?type=sermons&per_page=200&series_id=${encodeURIComponent(currentSeries)}`);
+            const data = await res.json();
+            if (token !== window.__seriesCalToken) return;
+            const list = (data.results || []).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
+            if (list.length < 2) { wrap.hidden = true; grid.innerHTML = ''; return; }
+            const now = new Date();
+            const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            let latestIdx = -1;
+            list.forEach((x, i) => { if (x.date <= today) latestIdx = i; });
+            grid.innerHTML = list.map((x, i) => {
+                const upcoming = x.date > today;
+                const cls = ['cal-door', upcoming ? 'is-closed' : '', i === latestIdx ? 'is-latest' : ''].join(' ').trim();
+                const ref = calText((x.scripture || '').trim() || x.title).replace(/-/g, '‑');
+                return `<button type="button" class="${cls}" data-sermon-id="${calText(x.id)}" data-url="${calText(x.youtube_url || x.spotify_url || '')}" title="${calText(x.title)}">
+                    <span class="cal-num">${i + 1}</span>
+                    ${upcoming
+                        ? `<span class="cal-ref">${ref}</span><span class="cal-date">Opens ${calDate(x.date)}</span>`
+                        : `<span class="cal-ref">${ref}</span><span class="cal-date">${calDate(x.date)}${i === latestIdx ? ' · Latest' : ''}</span>`}
+                </button>`;
+            }).join('');
+            const titleEl = document.getElementById('seriesCalendarTitle');
+            const countEl = document.getElementById('seriesCalendarCount');
+            if (titleEl) titleEl.textContent = `Every sermon in ${currentSeries}`;
+            if (countEl) countEl.textContent = `${latestIdx + 1} of ${list.length} preached`;
+            wrap.hidden = false;
+        } catch (e) {
+            console.error('Failed to load series calendar:', e);
+            wrap.hidden = true;
+        }
+    }
+    document.addEventListener('click', e => {
+        const door = e.target.closest('.cal-door');
+        if (!door || door.classList.contains('is-closed')) return;
+        const card = document.querySelector(`.sermon-card[data-sermon-id="${CSS.escape(door.dataset.sermonId)}"]`);
+        if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.remove('cal-flash'); void card.offsetWidth; card.classList.add('cal-flash');
+        } else if (door.dataset.url) {
+            window.open(door.dataset.url, '_blank', 'noopener');
+        }
+    });
+
     function updateSeriesSpotlight() {
         const banner = document.getElementById('seriesSpotlightBanner');
         const tag = document.getElementById('seriesSpotlightTag');
         const title = document.getElementById('seriesSpotlightTitle');
         const desc = document.getElementById('seriesSpotlightDesc');
         if (!banner) return;
+
+        loadSeriesCalendar();
 
         if (!currentSeries) {
             banner.style.display = 'none';
@@ -1906,6 +2011,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const card = document.createElement('div');
             card.className = 'sermon-card';
+            card.dataset.sermonId = sermon.id;
 
             const isUpcoming = sermon._nextUpcoming === true;
             const AUDIO_RE = /\.(mp3|m4a|ogg|wav|aac)(\?|$)/i;
