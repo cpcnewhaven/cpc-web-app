@@ -1358,8 +1358,34 @@ def website_updates():
 @app.route('/resources')
 def resources():
     site_content = {r.key: r.value for r in SiteContent.query.all()}
-    bulletins = _fetch_gcs_bulletins()
-    return render_template('resources.html', site_content=current_pastors_book(site_content), bulletins=bulletins)
+    return render_template('resources.html', site_content=current_pastors_book(site_content))
+
+
+@app.route('/resources/bulletins')
+def resources_bulletins():
+    from datetime import datetime, timedelta
+    site_content = {r.key: r.value for r in SiteContent.query.all()}
+    all_bulletins = _fetch_gcs_bulletins()
+    cutoff = (datetime.now() - timedelta(days=730)).strftime('%Y-%m-%d')
+
+    latest_bulletin = None
+    by_year = {}
+    for b in all_bulletins:
+        if b.get('is_latest'):
+            latest_bulletin = b
+            continue
+        ds = b.get('date_sort', '')
+        if ds >= cutoff and len(ds) >= 4 and ds[:4].isdigit():
+            yr = ds[:4]
+            by_year.setdefault(yr, []).append(b)
+
+    grouped_years = sorted(by_year.items(), key=lambda x: x[0], reverse=True)
+    return render_template(
+        'resources/bulletins.html',
+        site_content=site_content,
+        latest_bulletin=latest_bulletin,
+        grouped_years=grouped_years,
+    )
 
 @app.route('/resources/prayer')
 @app.route('/resources/prayer-guide')

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Sunday Bulletins - CPC New Haven{% endblock %}
+{% block meta_description %}Download the latest Sunday worship bulletin and browse the last two years of bulletins at Christ Presbyterian Church in New Haven, CT.{% endblock %}
+{% block og_title %}Sunday Bulletins — CPC New Haven{% endblock %}
+{% block og_description %}Download the latest Sunday worship bulletin and browse the last two years of bulletins at Christ Presbyterian Church in New Haven, CT.{% endblock %}
+{% block canonical %}https://cpcnewhaven.org/resources/bulletins{% endblock %}
+
+{% block head %}
+<style>
+.bulletins-page {
+    min-height: calc(100vh - 200px);
+    padding: 0 0 3rem;
+    margin: 0;
+    --page-surface: var(--surface-bg, rgba(255, 255, 255, 0.05));
+    --page-surface-hover: var(--surface-bg-hover, rgba(255, 255, 255, 0.09));
+    --page-border: var(--surface-border, rgba(255, 255, 255, 0.12));
+    --page-text: var(--surface-text, rgba(255, 255, 255, 0.95));
+    --page-muted: var(--surface-muted, rgba(255, 255, 255, 0.72));
+    --page-accent: var(--surface-accent, #60a5fa);
+    --page-accent-soft: var(--surface-accent-soft, rgba(96, 165, 250, 0.15));
+}
+
+body.theme-white .bulletins-page {
+    --page-surface: #ffffff;
+    --page-surface-hover: #edf5ff;
+    --page-border: rgba(0, 50, 120, 0.14);
+    --page-text: #0a2544;
+    --page-muted: #486581;
+    --page-accent: #0052a3;
+    --page-accent-soft: rgba(0, 82, 163, 0.08);
+}
+
+.bulletins-panel {
+    margin: 0 0 1.25rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--page-surface);
+    border: 1px solid var(--page-border);
+    border-top: 3px solid #0052a3;
+    border-radius: var(--radius-lg, 16px);
+    box-shadow: 0 8px 24px rgba(0, 40, 80, 0.06);
+}
+
+body.theme-white .bulletins-panel {
+    background: #ffffff !important;
+    border-color: rgba(0, 50, 120, 0.14) !important;
+    border-top-color: #0052a3 !important;
+}
+
+.bulletins-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.bulletins-eyebrow {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--page-accent);
+    margin: 0 0 0.35rem 0;
+}
+
+body.theme-white .bulletins-eyebrow {
+    color: #0052a3 !important;
+}
+
+.bulletins-panel h1,
+.bulletins-panel h2 {
+    margin: 0 0 0.25rem;
+    color: var(--page-text);
+    font-weight: 800;
+}
+
+.bulletins-subtitle {
+    margin: 0;
+    color: var(--page-muted);
+    font-size: 0.95rem;
+}
+
+.bulletin-latest-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.25rem;
+    border-radius: 999px;
+    background: #0052a3;
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.bulletin-latest-btn:hover {
+    background: #003d7a;
+    transform: translateY(-1px);
+}
+
+.bulletin-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.bulletin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 0.75rem;
+    border-top: 1px solid var(--page-border);
+    text-decoration: none;
+    color: var(--page-text);
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+.bulletin-row:first-child {
+    border-top: 0;
+}
+
+.bulletin-row:hover {
+    background: var(--page-surface-hover);
+}
+
+.bulletin-row-left {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.bulletin-date-badge {
+    flex-shrink: 0;
+    min-width: 88px;
+    text-align: center;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    background: var(--page-accent-soft);
+    color: var(--page-accent);
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.03em;
+}
+
+.bulletin-title {
+    font-weight: 600;
+    font-size: 0.96rem;
+    color: var(--page-text);
+}
+
+.bulletin-action {
+    flex-shrink: 0;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--page-accent);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bulletins-page">
+    <div class="bulletins-panel">
+        <div class="bulletins-header">
+            <div>
+                <p class="bulletins-eyebrow">Resources &middot; Worship</p>
+                <h1>Sunday Bulletins</h1>
+                <p class="bulletins-subtitle">Order of worship, liturgy, and announcements from the last two years.</p>
+            </div>
+            {% if latest_bulletin %}
+            <a href="{{ latest_bulletin.url }}" target="_blank" rel="noopener noreferrer" class="bulletin-latest-btn">
+                Latest Sunday Bulletin (PDF) &rarr;
+            </a>
+            {% endif %}
+        </div>
+        <a href="{{ url_for('resources') }}" style="font-size: 0.88rem; color: var(--page-accent); font-weight: 600; text-decoration: none;">
+            &larr; Back to Resources
+        </a>
+    </div>
+
+    {% if grouped_years %}
+        {% for year, items in grouped_years %}
+        <section class="bulletins-panel">
+            <div class="bulletins-header" style="margin-bottom: 0.75rem;">
+                <div>
+                    <p class="bulletins-eyebrow">{{ year }} Archive</p>
+                    <h2>{{ year }} Bulletins ({{ items|length }})</h2>
+                </div>
+            </div>
+            <div class="bulletin-list">
+                {% for b in items %}
+                <a href="{{ b.url }}" target="_blank" rel="noopener noreferrer" class="bulletin-row">
+                    <div class="bulletin-row-left">
+                        <span class="bulletin-date-badge">{{ b.date_label }}</span>
+                        <span class="bulletin-title">{{ b.title }}</span>
+                    </div>
+                    <span class="bulletin-action">Open PDF &rarr;</span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    {% else %}
+        <div class="bulletins-panel">
+            <p class="bulletins-subtitle">No bulletins are currently available. Please check back soon.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

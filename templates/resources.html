@@ -817,6 +817,9 @@ body.theme-white .help-btn-outline:hover span {
                 <span>All Resources</span>
                 <span class="pill-count"></span>
             </button>
+            <button type="button" class="res-filter-pill" data-category="handouts">
+                <span>Handouts</span>
+            </button>
             <button type="button" class="res-filter-pill" data-category="bible-study">
                 <span>Scripture & Study</span>
                 <span class="pill-count"></span>
@@ -850,6 +853,25 @@ body.theme-white .help-btn-outline:hover span {
 
         <!-- 4. Resources Grid (No Icons, Bold Headings & Crisp Rows) -->
         <div class="resources-category-grid" id="resourcesGrid">
+            <!-- Handouts -->
+            <article class="res-category-block" data-category="handouts" id="handouts">
+                <div class="res-category-header">
+                    <h2>Handouts</h2>
+                    <p>Weekly Sunday worship bulletins and printable church handouts.</p>
+                </div>
+                <div class="res-items-list">
+                    <a href="{{ url_for('resources_bulletins') }}" class="res-item-link" data-search="sunday bulletins handouts pdf archive worship order of service">
+                        <div class="res-item-content">
+                            <div class="res-item-title-row">
+                                <span class="res-item-title">Sunday Bulletins</span>
+                                <span class="res-item-tag">PDF Archive</span>
+                            </div>
+                            <p class="res-item-desc">Download the latest Sunday worship bulletin or browse the last two years of bulletins.</p>
+                        </div>
+                        <span class="res-item-action">&rarr;</span>
+                    </a>
+                </div>
+            </article>
 
             <!-- Category 1: Scripture & Bible Study -->
             <article class="res-category-block" data-category="bible-study" id="bible-study">
@@ -858,13 +880,13 @@ body.theme-white .help-btn-outline:hover span {
                     <p>Engage with God's Word through digital study tools, sermon archives, and teaching series.</p>
                 </div>
                 <div class="res-items-list">
-                    <a href="{{ url_for('sermons') }}" class="res-item-link" data-search="sermons preaching audio transcripts series lord's day worship pulpit">
+                    <a href="{{ url_for('sermons') }}" class="res-item-link" data-search="sermons preaching audio series lord's day worship pulpit">
                         <div class="res-item-content">
                             <div class="res-item-title-row">
-                                <span class="res-item-title">Sermon Audio & Manuscripts</span>
-                                <span class="res-item-tag">Audio & Notes</span>
+                                <span class="res-item-title">Sermon Audio</span>
+                                <span class="res-item-tag">Audio</span>
                             </div>
-                            <p class="res-item-desc">Listen to Sunday messages and follow along with sermon texts and outlines.</p>
+                            <p class="res-item-desc">Listen to Sunday messages and explore sermon series.</p>
                         </div>
                         <span class="res-item-action">&rarr;</span>
                     </a>
@@ -998,29 +1020,6 @@ body.theme-white .help-btn-outline:hover span {
                     </a>
                 </div>
             </article>
-
-            {% if bulletins %}
-            <!-- Sunday Bulletins Archive -->
-            <article class="res-category-block" data-category="community" id="bulletins">
-                <div class="res-category-header">
-                    <h2>Sunday Bulletins</h2>
-                    <p>Download the latest Sunday worship bulletin or browse past bulletins (PDF).</p>
-                </div>
-                <div class="res-items-list" style="max-height: 380px; overflow-y: auto; padding-right: 0.25rem;">
-                    {% for b in bulletins %}
-                    <a href="{{ b.url }}" target="_blank" rel="noopener noreferrer" class="res-item-link" data-search="bulletin sunday worship pdf {{ b.title }} {{ b.date_label }}">
-                        <div class="res-item-content">
-                            <div class="res-item-title-row">
-                                <span class="res-item-title">{{ b.title }}</span>
-                                <span class="res-item-tag">{{ 'Latest PDF' if b.is_latest else 'PDF' }}</span>
-                            </div>
-                        </div>
-                        <span class="res-item-action">&rarr;</span>
-                    </a>
-                    {% endfor %}
-                </div>
-            </article>
-            {% endif %}
 
             <!-- Category 4: Theology, Podcasts & Education -->
             <article class="res-category-block" data-category="education" id="education">
