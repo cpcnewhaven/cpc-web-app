@@ -1284,10 +1284,82 @@ def live():
     site_content = {r.key: r.value for r in SiteContent.query.all()}
     return render_template('live.html', site_content=site_content)
 
+_bulletins_cache = {'data': None, 'expires': 0}
+
+def _fetch_gcs_bulletins():
+    """Fetch Sunday bulletin PDFs from the public cpc-public-website GCS bucket."""
+    import json
+    import re
+    import time
+    import urllib.request
+    from datetime import datetime
+
+    now = time.time()
+    if _bulletins_cache['data'] is not None and now < _bulletins_cache['expires']:
+        return _bulletins_cache['data']
+
+    api_url = 'https://storage.googleapis.com/storage/v1/b/cpc-public-website/o?prefix=bulletins/&maxResults=500'
+    try:
+        req = urllib.request.Request(api_url, headers={'User-Agent': 'CPC-Web-App/1.0'})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            payload = json.loads(resp.read().decode('utf-8'))
+    except Exception as exc:
+        app.logger.warning(f"Failed to fetch GCS bulletins: {exc}")
+        return _bulletins_cache['data'] or []
+
+    bulletins = []
+    for item in payload.get('items', []):
+        name = item.get('name', '')
+        if not name.lower().endswith('.pdf'):
+            continue
+        filename = name.split('/')[-1]
+        url = f"https://storage.googleapis.com/cpc-public-website/{name}"
+        is_latest = filename.lower() == 'latest.pdf'
+
+        date_obj = None
+        m = re.search(r'(\d{4})[-_](\d{2})[-_](\d{2})', filename)
+        if m:
+            try:
+                date_obj = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            except ValueError:
+                date_obj = None
+
+        if is_latest:
+            title = 'Latest Sunday Bulletin'
+            date_label = 'Most Recent'
+        elif date_obj:
+            title = f"Sunday Bulletin — {date_obj.strftime('%B %d, %Y').replace(' 0', ' ')}"
+            date_label = date_obj.strftime('%Y-%m-%d')
+        else:
+            title = filename.replace('.pdf', '').replace('_', ' ')
+            date_label = ''
+
+        bulletins.append({
+            'filename': filename,
+            'title': title,
+            'date_label': date_label,
+            'date_sort': date_obj.strftime('%Y-%m-%d') if date_obj else ('9999-99-99' if is_latest else '0000-00-00'),
+            'is_latest': is_latest,
+            'url': url,
+        })
+
+    bulletins.sort(key=lambda b: b['date_sort'], reverse=True)
+    _bulletins_cache['data'] = bulletins
+    _bulletins_cache['expires'] = now + 300
+    return bulletins
+
+
+@app.route('/website-updates')
+def website_updates():
+    site_content = {r.key: r.value for r in SiteContent.query.all()}
+    return render_template('website_updates.html', site_content=site_content)
+
+
 @app.route('/resources')
 def resources():
     site_content = {r.key: r.value for r in SiteContent.query.all()}
-    return render_template('resources.html', site_content=current_pastors_book(site_content))
+    bulletins = _fetch_gcs_bulletins()
+    return render_template('resources.html', site_content=current_pastors_book(site_content), bulletins=bulletins)
 
 @app.route('/resources/prayer')
 @app.route('/resources/prayer-guide')
