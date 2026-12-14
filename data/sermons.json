@@ -3,8 +3,8 @@
   "description": "Weekly sermons from our Sunday worship services",
   "_year_counts": {
     "2026": {
-      "count": 30,
-      "note": "30 sermons from 2026"
+      "count": 31,
+      "note": "31 sermons from 2026"
     },
     "2025": {
       "count": 116,
@@ -43,7 +43,7 @@
       "note": "11 sermons from 2002"
     }
   },
-  "_total_sermons": 595,
+  "_total_sermons": 596,
   "_organized_by": "year (oldest to newest)",
   "_note": "Scroll through 'sermons_by_year' to see sermons organized by year. The 'sermons' array at the end is for API compatibility.",
   "sermons_by_year": {
@@ -12072,6 +12072,32 @@
     ],
     "2026": [
       {
+        "id": "26-12-13",
+        "title": "The Ethiopian Eunuch and God's Unstoppable, Gracious Mission | The Sunday Sermon | Acts 8: 26-40 | Rev. Craig Luekens",
+        "author": "Rev. Craig Luekens",
+        "scripture": "Acts 8: 26-40",
+        "date": "2026-12-13",
+        "published_at": "2026-12-14T08:39:28-05:00",
+        "duration": "39 min",
+        "apple_podcasts_url": "",
+        "spotify_url": "https://open.spotify.com/episode/438nny0hH64dSWc6zY10P3?si=zZ65HJIWQPSR-NS5TKijjw",
+        "link": "https://open.spotify.com/episode/438nny0hH64dSWc6zY10P3?si=zZ65HJIWQPSR-NS5TKijjw",
+        "podcast_thumbnail_url": "https://s3-us-west-2.amazonaws.com/anchor-generated-image-bank/staging/podcast_uploaded_episode400/12709107/12709107-1797255469099-17b83b5c989c38.jpg",
+        "audio_file_url": "https://anchor.fm/s/4c59256c/podcast/play/131367262/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-11-14%2Fedee1705-1119-1cf2-b852-2cb604ea5453.mp3",
+        "youtube_url": "https://www.youtube.com/watch?v=MNLVzniAi_k",
+        "source": "spotify",
+        "original_id": "438nny0hH64dSWc6zY10P3",
+        "series": "Acts",
+        "episode_title": "The Ethiopian Eunuch and God's Unstoppable, Gracious Mission",
+        "guest_speaker": "",
+        "sermon_type": "sermon",
+        "tags": [
+          "Sunday Sermon",
+          "Acts"
+        ],
+        "search_keywords": "the ethiopian eunuch and gods unstoppable gracious mission  the sunday sermon  acts 8: 26-40  rev. craig luekens"
+      },
+      {
         "id": "26-11-10",
         "title": "Beyond the Sunday Sermon | Acts 4: 32 - 5:11 | With Guest Seth Bollinger",
         "author": "Rev. Craig Luekens",
@@ -12750,6 +12776,32 @@
     ]
   },
   "sermons": [
+    {
+      "id": "26-12-13",
+      "title": "The Ethiopian Eunuch and God's Unstoppable, Gracious Mission | The Sunday Sermon | Acts 8: 26-40 | Rev. Craig Luekens",
+      "author": "Rev. Craig Luekens",
+      "scripture": "Acts 8: 26-40",
+      "date": "2026-12-13",
+      "published_at": "2026-12-14T08:39:28-05:00",
+      "duration": "39 min",
+      "apple_podcasts_url": "",
+      "spotify_url": "https://open.spotify.com/episode/438nny0hH64dSWc6zY10P3?si=zZ65HJIWQPSR-NS5TKijjw",
+      "link": "https://open.spotify.com/episode/438nny0hH64dSWc6zY10P3?si=zZ65HJIWQPSR-NS5TKijjw",
+      "podcast_thumbnail_url": "https://s3-us-west-2.amazonaws.com/anchor-generated-image-bank/staging/podcast_uploaded_episode400/12709107/12709107-1797255469099-17b83b5c989c38.jpg",
+      "audio_file_url": "https://anchor.fm/s/4c59256c/podcast/play/131367262/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-11-14%2Fedee1705-1119-1cf2-b852-2cb604ea5453.mp3",
+      "youtube_url": "https://www.youtube.com/watch?v=MNLVzniAi_k",
+      "source": "spotify",
+      "original_id": "438nny0hH64dSWc6zY10P3",
+      "series": "Acts",
+      "episode_title": "The Ethiopian Eunuch and God's Unstoppable, Gracious Mission",
+      "guest_speaker": "",
+      "sermon_type": "sermon",
+      "tags": [
+        "Sunday Sermon",
+        "Acts"
+      ],
+      "search_keywords": "the ethiopian eunuch and gods unstoppable gracious mission  the sunday sermon  acts 8: 26-40  rev. craig luekens"
+    },
     {
       "id": "26-11-10",
       "title": "Beyond the Sunday Sermon | Acts 4: 32 - 5:11 | With Guest Seth Bollinger",
