@@ -98,12 +98,16 @@ class SundayAndBeyondSpotlightTestCase(unittest.TestCase):
 
     def test_homepage_uses_newer_catalog_entries_when_imports_lag(self):
         self.catalogs.stop()
+        with app.app_context():
+            db.session.add(Sermon(id=202, title='TBA', date=date(2026, 12, 13), active=True))
+            db.session.commit()
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'Pat Clendenen', response.data)
         self.assertIn(b'07ZWnEr0grecIZ2GtS2B1U', response.data)
         data = self.client.get('/api/spotlight').get_json()
-        self.assertGreater(data['sermon']['date_iso'], '2026-09-27')
+        self.assertGreaterEqual(data['sermon']['date_iso'], '2026-12-13')
+        self.assertIn('438nny0hH64dSWc6zY10P3', data['sermon']['spotify_url'])
         self.assertTrue(data['sermon']['audio_url'])
         self.assertFalse(data['beyond']['is_direct_companion'])
 

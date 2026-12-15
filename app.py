@@ -2309,12 +2309,23 @@ def _get_home_teaching_spotlight(force_refresh=False):
                 break
             if not record.get('title'):
                 continue
-            # An existing DB entry owns visibility and editorial changes for that date.
-            if latest_sermon and Sermon.query.filter_by(date=date.fromisoformat(sermon_date)).first():
+            title = record.get('episode_title') or record['title'].split('|')[0].strip()
+            # Honor visibility for the same sermon without letting a calendar placeholder block it.
+            matching_sermon = Sermon.title.in_((title, record['title']))
+            spotify_url = (record.get('spotify_url') or '').split('?', 1)[0]
+            if spotify_url:
+                matching_sermon = db.or_(
+                    matching_sermon,
+                    Sermon.spotify_url == spotify_url,
+                    Sermon.spotify_url.startswith(spotify_url + '?', autoescape=True),
+                )
+            if latest_sermon and Sermon.query.filter(
+                Sermon.date == date.fromisoformat(sermon_date), matching_sermon
+            ).first():
                 continue
             latest_sermon = {
                 'id': record.get('id'),
-                'title': record.get('episode_title') or record['title'].split('|')[0].strip(),
+                'title': title,
                 'speaker': record.get('author') or record.get('speaker', ''),
                 'scripture': record.get('scripture', ''),
                 'date': sermon_date,
