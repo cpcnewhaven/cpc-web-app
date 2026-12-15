@@ -2298,37 +2298,78 @@ def _get_home_teaching_spotlight(force_refresh=False):
     except Exception as e:
         log.warning("Error fetching latest beyond episode from DB: %s", e)
 
-    # Fallback to local sermons.json if DB had no sermon (e.g. offline dev environment)
-    if not latest_sermon:
-        try:
-            sermons_path = os.path.join(app.root_path, 'data', 'sermons.json')
-            if os.path.exists(sermons_path):
-                with open(sermons_path, 'r', encoding='utf-8') as f:
-                    sermons_list = json.load(f).get('sermons', [])
-                if sermons_list:
-                    s = max(sermons_list, key=lambda x: x.get('date') or '', default=None)
-                    if s:
-                        raw_title = s.get('title') or 'Sunday Sermon'
-                        clean_title = raw_title.split('|')[0].strip()
-                        thumb = s.get('podcast_thumbnail_url') or default_sermon_thumb
-                        latest_sermon = {
-                            'id': s.get('id'),
-                            'title': clean_title,
-                            'speaker': s.get('author') or s.get('speaker', ''),
-                            'scripture': s.get('scripture', ''),
-                            'date': s.get('date', ''),
-                            'date_iso': s.get('date', ''),
-                            'series_title': s.get('series', 'The Sunday Sermon'),
-                            'thumbnail_url': thumb,
-                            'youtube_url': s.get('youtube_url', ''),
-                            'spotify_url': s.get('spotify_url', '') or s.get('link', ''),
-                            'apple_podcasts_url': s.get('apple_podcasts_url', ''),
-                            'audio_url': None,
-                            'video_url': None,
-                            'has_linked_beyond': False,
-                        }
-        except Exception as e:
-            log.warning("Error loading fallback sermon for spotlight: %s", e)
+    # The checked-in catalogs can be ahead of the live imports.
+    try:
+        with open(os.path.join(app.root_path, 'data', 'sermons.json'), encoding='utf-8') as catalog:
+            sermons = json.load(catalog).get('sermons', [])
+        latest_db_date = (latest_sermon or {}).get('date_iso', '')
+        for record in sorted(sermons, key=lambda item: item.get('date') or '', reverse=True):
+            sermon_date = record.get('date') or ''
+            if sermon_date <= latest_db_date:
+                break
+            if not record.get('title'):
+                continue
+            # An existing DB entry owns visibility and editorial changes for that date.
+            if latest_sermon and Sermon.query.filter_by(date=date.fromisoformat(sermon_date)).first():
+                continue
+            latest_sermon = {
+                'id': record.get('id'),
+                'title': record.get('episode_title') or record['title'].split('|')[0].strip(),
+                'speaker': record.get('author') or record.get('speaker', ''),
+                'scripture': record.get('scripture', ''),
+                'date': sermon_date,
+                'date_iso': sermon_date,
+                'series_title': record.get('series', 'The Sunday Sermon'),
+                'thumbnail_url': record.get('podcast_thumbnail_url') or default_sermon_thumb,
+                'youtube_url': record.get('youtube_url', ''),
+                'spotify_url': record.get('spotify_url') or record.get('link', ''),
+                'apple_podcasts_url': record.get('apple_podcasts_url', ''),
+                'audio_url': record.get('audio_file_url'),
+                'video_url': record.get('video_file_url'),
+                'has_linked_beyond': False,
+            }
+            if latest_beyond:
+                latest_beyond['is_direct_companion'] = False
+            break
+    except Exception as e:
+        log.warning("Error loading sermon catalog for spotlight: %s", e)
+
+    try:
+        with open(os.path.join(app.root_path, 'data', 'podcast_episodes.json'), encoding='utf-8') as catalog:
+            episodes = [episode for episode in json.load(catalog) if episode['series_id'] == 'series_001']
+        latest_db_date = (latest_beyond or {}).get('date_iso', '')
+        for episode in sorted(episodes, key=lambda item: item.get('date_added') or '', reverse=True):
+            episode_date = episode.get('date_added') or ''
+            if episode_date <= latest_db_date:
+                break
+            original_id = episode.get('original_id')
+            if original_id and PodcastEpisodeSuppression.query.filter_by(original_id=original_id).first():
+                continue
+            if original_id and PodcastEpisode.query.filter_by(original_id=original_id).first():
+                continue
+            link = episode.get('link') or episode.get('listen_url', '')
+            listen_url = episode.get('listen_url') or link
+            artwork = episode.get('podcast_thumbnail_url') or ''
+            latest_beyond = {
+                'id': episode.get('id'),
+                'title': episode['title'].removeprefix('Beyond the Sunday Sermon | ').split(' | With Guest ', 1)[0],
+                'guest': (episode.get('guest') or '').removeprefix('Guest '),
+                'scripture': episode.get('scripture', ''),
+                'date': episode_date,
+                'date_iso': episode_date,
+                'link': link,
+                'listen_url': listen_url,
+                'spotify_url': link if 'open.spotify.com/episode/' in link else '',
+                'handout_url': episode.get('handout_url'),
+                'season': episode.get('season'),
+                'number': episode.get('number'),
+                'artwork': artwork if artwork and 'anchor-generated' not in artwork else default_beyond_art,
+                'audio_url': listen_url if listen_url.endswith('.mp3') else None,
+                'is_direct_companion': False,
+            }
+            break
+    except Exception as e:
+        log.warning("Error loading Beyond catalog for spotlight: %s", e)
 
     if not latest_beyond:
         latest_beyond = {

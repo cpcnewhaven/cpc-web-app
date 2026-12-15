@@ -1,3 +1,4 @@
+import io
 import os
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ _database_file.close()
 os.environ["DATABASE_URL"] = f"sqlite:///{_database_file.name}"
 os.environ["SECRET_KEY"] = "spotlight-test-key"
 
-from app import app, db, _get_home_teaching_spotlight, sync_beyond_episodes  # noqa: E402
+from app import app, cache, db, _get_home_teaching_spotlight, sync_beyond_episodes  # noqa: E402
 from models import Sermon, PodcastEpisode, PodcastEpisodeSuppression, PodcastSeries, SermonSeries  # noqa: E402
 
 
@@ -28,6 +29,7 @@ class SundayAndBeyondSpotlightTestCase(unittest.TestCase):
 
     def setUp(self):
         with app.app_context():
+            cache.clear()
             db.drop_all()
             db.create_all()
 
@@ -82,6 +84,29 @@ class SundayAndBeyondSpotlightTestCase(unittest.TestCase):
             db.session.commit()
 
         self.client = app.test_client()
+        self.catalogs = patch('app.open', create=True, side_effect=self.open_test_catalog)
+        self.catalogs.start()
+        self.addCleanup(self.catalogs.stop)
+
+    @staticmethod
+    def open_test_catalog(path, *args, **kwargs):
+        if path == os.path.join(app.root_path, 'data', 'sermons.json'):
+            return io.StringIO('{"sermons": []}')
+        if path == os.path.join(app.root_path, 'data', 'podcast_episodes.json'):
+            return io.StringIO('[]')
+        return open(path, *args, **kwargs)
+
+    def test_homepage_uses_newer_catalog_entries_when_imports_lag(self):
+        self.catalogs.stop()
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Pat Clendenen', response.data)
+        self.assertIn(b'07ZWnEr0grecIZ2GtS2B1U', response.data)
+        data = self.client.get('/api/spotlight').get_json()
+        self.assertGreater(data['sermon']['date_iso'], '2026-09-27')
+        self.assertTrue(data['sermon']['audio_url'])
+        self.assertFalse(data['beyond']['is_direct_companion'])
+
 
     def test_spotlight_helper_with_linked_companion(self):
         """Verify helper returns correctly formatted sermon and companion podcast."""

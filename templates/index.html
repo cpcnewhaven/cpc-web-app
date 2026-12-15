@@ -1380,7 +1380,7 @@
         <div class="splash-buttons mt-4 md:mt-6">
             <a href="{{ url_for('live') }}" class="btn btn-primary">Watch Live</a>
             <a href="{{ url_for('plan_a_visit') }}" class="btn btn-secondary">Plan a Visit</a>
-            <a href="{{ url_for('sermons') }}" class="btn btn-secondary">Latest Sermon</a>
+            <a href="{{ '#spotlight-sermon-card' if spotlight_sermon else url_for('sermons') }}" class="btn btn-secondary">Latest Sermon</a>
         </div>
     </div>
     <div class="banner-dots" id="bannerDots" aria-hidden="true"></div>
@@ -1454,8 +1454,8 @@
                     <!-- Direct Action Buttons -->
                     <div class="spotlight-actions">
                         <div class="spotlight-actions__primary">
-                            <a href="{{ url_for('sermons') }}" class="btn-spotlight-primary" title="Play Audio &amp; View Sermons" aria-label="Listen to Sermons">
-                                <i class="fas fa-play" aria-hidden="true"></i> Listen to Sermons <span class="sr-only">Play Audio</span> <i class="fas fa-arrow-right" style="font-size: 0.72rem; margin-left: 0.25rem;" aria-hidden="true"></i>
+                            <a href="{{ spotlight_sermon.audio_url or spotlight_sermon.spotify_url or spotlight_sermon.youtube_url or url_for('sermons') }}" class="btn-spotlight-primary">
+                                <i class="fas fa-play" aria-hidden="true"></i> {{ 'Play Audio' if spotlight_sermon.audio_url else 'Listen to Sermons' }} <i class="fas fa-arrow-right" style="font-size: 0.72rem; margin-left: 0.25rem;" aria-hidden="true"></i>
                             </a>
                         </div>
 
@@ -1534,7 +1534,7 @@
                     <!-- Direct Action Buttons -->
                     <div class="spotlight-actions">
                         <div class="spotlight-actions__primary">
-                            <a href="{{ url_for('podcasts') }}" class="btn-spotlight-primary" title="Listen to Discussion" aria-label="Listen to Discussion">
+                            <a href="{{ spotlight_beyond.listen_url or url_for('podcasts') }}" class="btn-spotlight-primary" title="Listen to Discussion" aria-label="Listen to Discussion">
                                 <i class="fas fa-play" aria-hidden="true"></i> Listen to Discussion <i class="fas fa-arrow-right" style="font-size: 0.72rem; margin-left: 0.25rem;" aria-hidden="true"></i>
                             </a>
                         </div>
