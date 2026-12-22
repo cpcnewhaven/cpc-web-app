@@ -13,6 +13,7 @@
     2: document.querySelector('#step-panel-2'),
     3: document.querySelector('#step-panel-3'),
     4: document.querySelector('#step-panel-4'),
+    5: document.querySelector('#step-panel-5'),
   };
 
   // Tabs within Step 1
@@ -56,11 +57,20 @@
 
   // Step 3 Slide Preview elements
   const slideList = document.querySelector('#slide-list');
+  const arrangeList = document.querySelector('#arrange-list');
+  const arrangeStatus = document.querySelector('#arrange-status');
   const slideCanvas = document.querySelector('#slide-canvas');
   const slideTitle = document.querySelector('#slide-title');
   const slideContent = document.querySelector('#slide-content');
   const slidePosition = document.querySelector('#slide-position');
   const slideDraftStatus = document.querySelector('#slide-draft-status');
+  const deleteSlide = document.querySelector('#delete-slide');
+  const deleteSection = document.querySelector('#delete-slide-section');
+  const slideFormatting = {
+    line_height: document.querySelector('#slide-line-height'),
+    side_margin: document.querySelector('#slide-side-margin'),
+    vertical_inset: document.querySelector('#slide-vertical-inset'),
+  };
   const previewTotalSlidesEl = document.querySelector('#preview-total-slides');
 
   // Step 4 Publish elements
@@ -168,6 +178,9 @@
     if (step === 3) {
       renderSlideEditor();
     } else if (step === 4) {
+      arrangeStatus.textContent = '';
+      renderArrangeSlides();
+    } else if (step === 5) {
       updatePublishCard();
     }
 
@@ -233,12 +246,19 @@
     return slides.length ? slides : [{ title: item.title, content: '' }];
   }
 
+  function orderedSlideEntries() {
+    return currentItems.flatMap((item) =>
+      slidesForItem(item).map((slide) => ({ item, slide }))
+    ).sort((a, b) => (a.slide.deck_position ?? Number.MAX_SAFE_INTEGER) - (b.slide.deck_position ?? Number.MAX_SAFE_INTEGER));
+  }
+
   function getAllSlideObjects() {
-    return currentItems.flatMap((item) => slidesForItem(item).map((slide) => ({
+    return orderedSlideEntries().map(({ item, slide }) => ({
       title: slide.title ?? item.title,
       content: slide.content ?? '',
       category: item.category,
-    })));
+      ...slide.formatting,
+    }));
   }
 
   function calculateTotalSlides() {
@@ -350,12 +370,17 @@
 
   function renderSlideEditor() {
     // Keep generated slides attached to their service items so edits survive step changes.
-    const slides = currentItems.flatMap((item) => {
-      item.slides = slidesForItem(item);
-      return item.slides.map((slide) => ({ item, slide }));
-    });
+    currentItems.forEach((item) => { item.slides = slidesForItem(item); });
+    const slides = orderedSlideEntries();
     selectedSlideIndex = Math.min(selectedSlideIndex, slides.length - 1);
     slideList.replaceChildren();
+
+    function applyFormatting(slide) {
+      const { line_height, side_margin, vertical_inset } = slide.formatting || {};
+      slideContent.style.lineHeight = line_height || '';
+      slideCanvas.style.setProperty('--slide-side-margin', side_margin === undefined ? '' : `${side_margin / 11.4 * 100}%`);
+      slideContent.style.setProperty('--slide-vertical-inset', vertical_inset === undefined ? '' : `${vertical_inset / 11.4 * 100}cqw`);
+    }
 
     function selectSlide(index) {
       selectedSlideIndex = index;
@@ -368,6 +393,13 @@
       slideTitle.value = slide.title ?? item.title;
       slideContent.value = slide.content ?? '';
       slideContent.scrollTop = 0;
+      deleteSection.setAttribute('aria-label', `Delete section: ${item.title || 'Untitled section'}`);
+      if (isGuest) {
+        Object.entries(slideFormatting).forEach(([key, select]) => {
+          select.value = slide.formatting?.[key] ?? '';
+        });
+        applyFormatting(slide);
+      }
     }
 
     slides.forEach(({ item, slide }, index) => {
@@ -381,7 +413,44 @@
       slideList.append(button);
     });
 
+    function removeSelection(wholeSection) {
+      const { item, slide } = slides[selectedSlideIndex];
+      const removeItem = wholeSection || item.slides.length === 1;
+      if (wholeSection && !window.confirm(`Delete “${item.title || 'Untitled section'}” and all ${item.slides.length} of its slides?`)) return;
+
+      if (removeItem) {
+        selectedSlideIndex = slides.findIndex((entry) => entry.item === item);
+        currentItems.splice(currentItems.indexOf(item), 1);
+      } else {
+        item.slides.splice(item.slides.indexOf(slide), 1);
+      }
+
+      renderItems(currentItems);
+      if (currentItems.length) {
+        renderSlideEditor();
+        slideList.children[selectedSlideIndex].focus();
+        saveDraft();
+      } else {
+        goToStep(1);
+        showNotice('All slides were deleted. Import a bulletin to start a new deck.');
+      }
+    }
+
     selectSlide(selectedSlideIndex);
+    deleteSlide.onclick = () => removeSelection(false);
+    deleteSection.onclick = () => removeSelection(true);
+    if (isGuest) {
+      Object.entries(slideFormatting).forEach(([key, select]) => {
+        select.onchange = () => {
+          const { slide } = slides[selectedSlideIndex];
+          slide.formatting ??= {};
+          if (select.value) slide.formatting[key] = Number(select.value);
+          else delete slide.formatting[key];
+          applyFormatting(slide);
+          saveDraft();
+        };
+      });
+    }
     slideTitle.oninput = () => {
       slides[selectedSlideIndex].slide.title = slideTitle.value;
       slideList.children[selectedSlideIndex].textContent =
@@ -395,7 +464,89 @@
     slideList.children[selectedSlideIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  // Step 4: Update Publish Card
+  function renderArrangeSlides() {
+    currentItems.forEach((item) => { item.slides = slidesForItem(item); });
+    const slides = orderedSlideEntries();
+    let draggedIndex = null;
+    arrangeList.replaceChildren();
+
+    function moveSlide(from, to, direction) {
+      if (from === to || to < 0 || to >= slides.length) return;
+      const selected = slides[selectedSlideIndex];
+      const [moved] = slides.splice(from, 1);
+      slides.splice(to, 0, moved);
+      slides.forEach(({ slide }, index) => { slide.deck_position = index; });
+      selectedSlideIndex = Math.max(0, slides.indexOf(selected));
+      saveDraft();
+      renderArrangeSlides();
+
+      const title = (moved.slide.title ?? moved.item.title) || 'Untitled slide';
+      arrangeStatus.textContent = `${title} moved to position ${to + 1} of ${slides.length}.`;
+      const row = arrangeList.children[to];
+      const sameDirection = row.querySelector(`[data-move="${direction}"]:not(:disabled)`);
+      (sameDirection || row.querySelector('button:not(:disabled)'))?.focus();
+    }
+
+    slides.forEach(({ slide, item }, index) => {
+      const row = document.createElement('li');
+      row.className = 'arrange-row';
+      row.draggable = true;
+      const grip = document.createElement('span');
+      grip.className = 'arrange-grip';
+      grip.textContent = '⠿';
+      grip.setAttribute('aria-hidden', 'true');
+
+      const copy = document.createElement('div');
+      copy.className = 'arrange-copy';
+      const title = (slide.title ?? item.title) || 'Untitled slide';
+      const heading = document.createElement('strong');
+      heading.textContent = `${index + 1}. ${title}`;
+      const excerpt = document.createElement('span');
+      excerpt.textContent = (slide.content || '').split('\n').find((line) => line.trim()) || '';
+      copy.append(heading, excerpt);
+
+      const actions = document.createElement('div');
+      actions.className = 'arrange-actions';
+      for (const [label, offset] of [['up', -1], ['down', 1]]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'action-button quiet-btn';
+        button.dataset.move = label;
+        button.textContent = label === 'up' ? '↑' : '↓';
+        button.setAttribute('aria-label', `Move slide ${index + 1} ${label}: ${title}`);
+        button.disabled = index + offset < 0 || index + offset >= slides.length;
+        button.addEventListener('click', () => moveSlide(index, index + offset, label));
+        actions.append(button);
+      }
+
+      row.addEventListener('dragstart', (event) => {
+        draggedIndex = index;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', title);
+      });
+      row.addEventListener('dragover', (event) => {
+        if (draggedIndex === null || draggedIndex === index) return;
+        event.preventDefault();
+        row.classList.add('drop-target');
+      });
+      row.addEventListener('dragleave', (event) => {
+        if (!row.contains(event.relatedTarget)) row.classList.remove('drop-target');
+      });
+      row.addEventListener('drop', (event) => {
+        event.preventDefault();
+        if (draggedIndex !== null) moveSlide(draggedIndex, index, index < draggedIndex ? 'up' : 'down');
+      });
+      row.addEventListener('dragend', () => {
+        draggedIndex = null;
+        arrangeList.querySelectorAll('.drop-target').forEach((target) => target.classList.remove('drop-target'));
+      });
+
+      row.append(grip, copy, actions);
+      arrangeList.append(row);
+    });
+  }
+
+  // Step 5: Update Publish Card
   function updatePublishCard() {
     const title = docTitleInput.value || 'Sunday Worship Service';
     const total = calculateTotalSlides();
@@ -724,6 +875,6 @@
     selectedSlideIndex = draft.selectedSlideIndex || 0;
     docTitleInput.value = draft.title || '';
     renderItems(draft.items);
-    goToStep(draft.step === 1 ? 1 : draft.step === 2 ? 2 : 3);
+    goToStep(Math.min(Math.max(draft.step || 3, 1), 4));
   }
 })();

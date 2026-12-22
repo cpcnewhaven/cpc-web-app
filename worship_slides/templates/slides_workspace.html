@@ -7,7 +7,7 @@
   <title>CPC Baton · CPC New Haven</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Guntur:wght@400;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('worship_slides.static', filename='slides.css', v='baton-monochrome-1') }}">
+  <link rel="stylesheet" href="{{ url_for('worship_slides.static', filename='slides.css', v='baton-arrange-1') }}">
 </head>
 <body data-guest="{{ '1' if guest else '0' }}" data-csrf="{{ csrf_token }}" data-pco="{{ '1' if pco_connected else '0' }}" data-google="{{ '1' if google_connected else '0' }}" data-default-template="{{ default_template_url }}" data-default-bulletin="{{ default_bulletin_url }}">
   <header class="topbar">
@@ -100,6 +100,14 @@
       <div class="wizard-step" data-step="4">
         <span class="step-num">4</span>
         <div class="step-info">
+          <strong>Arrange</strong>
+          <small>Slide Order</small>
+        </div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="wizard-step" data-step="5">
+        <span class="step-num">5</span>
+        <div class="step-info">
           <strong>{{ 'Download' if guest else 'Publish' }}</strong>
           <small>Generate Slides</small>
         </div>
@@ -114,7 +122,7 @@
       <div id="step-panel-1" class="wizard-panel active">
         <div class="section-head">
           <div>
-            <div class="eyebrow">STEP 1 OF 4</div>
+            <div class="eyebrow">STEP 1 OF 5</div>
             <h2 id="builder-title">{{ 'Paste the Bulletin' if guest else 'Choose Service Source' }}</h2>
           </div>
         </div>
@@ -244,7 +252,7 @@
       <div id="step-panel-2" class="wizard-panel" hidden>
         <div class="section-head">
           <div>
-            <div class="eyebrow">STEP 2 OF 4</div>
+            <div class="eyebrow">STEP 2 OF 5</div>
             <h2>Review Service Items & Liturgy</h2>
           </div>
           <div class="item-summary">
@@ -290,7 +298,7 @@
       <div id="step-panel-3" class="wizard-panel" hidden>
         <div class="section-head">
           <div>
-            <div class="eyebrow">STEP 3 OF 4</div>
+            <div class="eyebrow">STEP 3 OF 5</div>
             <h2>Edit Slides</h2>
           </div>
           <div class="item-summary">
@@ -299,6 +307,40 @@
         </div>
         <p class="tab-hint">Select a slide, then click its title or text to edit it.</p>
 
+        <div class="slide-toolbar" role="group" aria-label="Selected slide controls">
+          {% if guest %}
+          <label>Line height
+            <select id="slide-line-height">
+              <option value="">Default</option>
+              <option value="1">Single</option>
+              <option value="1.25">1.25</option>
+              <option value="1.5">1.5</option>
+              <option value="2">Double</option>
+            </select>
+          </label>
+          <label>Side margins
+            <select id="slide-side-margin">
+              <option value="">Default</option>
+              <option value="0.3">0.3 in</option>
+              <option value="0.6">0.6 in</option>
+              <option value="0.9">0.9 in</option>
+              <option value="1.2">1.2 in</option>
+            </select>
+          </label>
+          <label>Vertical text inset
+            <select id="slide-vertical-inset">
+              <option value="">Default</option>
+              <option value="0.25">0.25 in</option>
+              <option value="0.5">0.5 in</option>
+              <option value="0.75">0.75 in</option>
+            </select>
+          </label>
+          {% endif %}
+          <div class="slide-delete-actions">
+            <button id="delete-slide" class="action-button quiet-btn" type="button">Delete slide</button>
+            <button id="delete-slide-section" class="action-button quiet-btn" type="button">Delete section</button>
+          </div>
+        </div>
         <div class="slide-editor">
           <nav id="slide-list" class="slide-list" aria-label="Slides"></nav>
           <div id="slide-canvas" class="slide-preview-card">
@@ -316,18 +358,33 @@
             <span>← Back to Review Items</span>
           </button>
           <button type="button" class="action-button primary-btn" data-goto-step="4">
-            <span>{{ 'Next: Download Slides →' if guest else 'Next: Publish to Google Drive →' }}</span>
+            <span>Next: Arrange Slides →</span>
           </button>
         </div>
       </div>
 
-      <!-- ========================================== -->
-      <!-- STEP 4: PUBLISH TO GOOGLE DRIVE            -->
-      <!-- ========================================== -->
       <div id="step-panel-4" class="wizard-panel" hidden>
         <div class="section-head">
           <div>
-            <div class="eyebrow">STEP 4 OF 4</div>
+            <div class="eyebrow">STEP 4 OF 5</div>
+            <h2>Arrange Slides</h2>
+          </div>
+        </div>
+        <p class="tab-hint">Drag a slide into place or use the move buttons. This order is used for the finished deck.</p>
+        <ol id="arrange-list" class="arrange-list" aria-label="Slide order"></ol>
+        <p id="arrange-status" class="visually-hidden" role="status"></p>
+        <div class="wizard-nav-row">
+          <button type="button" class="action-button quiet-btn" data-goto-step="3">← Back to Edit Slides</button>
+          <button type="button" class="action-button primary-btn" data-goto-step="5">
+            {{ 'Next: Download Slides →' if guest else 'Next: Publish to Google Drive →' }}
+          </button>
+        </div>
+      </div>
+
+      <div id="step-panel-5" class="wizard-panel" hidden>
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">STEP 5 OF 5</div>
             <h2>{{ 'Download Slides' if guest else 'Generate & Publish' }}</h2>
           </div>
         </div>
@@ -381,8 +438,8 @@
 
         {% endif %}
         <div class="wizard-nav-row" style="margin-top: 25px;">
-          <button type="button" class="action-button quiet-btn" data-goto-step="3">
-            <span>← Back to Edit Slides</span>
+          <button type="button" class="action-button quiet-btn" data-goto-step="4">
+            <span>← Back to Arrange Slides</span>
           </button>
         </div>
       </div>
@@ -410,13 +467,20 @@
             <div class="mini-editor"><div><i></i><i></i><i></i></div><div><b>Call to Worship</b><i></i><i></i></div></div>
           </div>
           <h3>3. Edit each slide</h3>
-          <p>Choose a slide from the list. Click its title or text to make a change.</p>
+          <p>Choose a slide, click to edit its text, or delete a slide or section.{{ ' Use the toolbar to adjust spacing and margins.' if guest else '' }}</p>
+        </li>
+        <li>
+          <div class="tutorial-visual" aria-hidden="true">
+            <div class="mini-review"><span>↑ Call to Worship</span><span>↕ Scripture Reading</span><span>↓ Hymn of Praise</span></div>
+          </div>
+          <h3>4. Arrange the deck</h3>
+          <p>Drag slides into order or use the move buttons.</p>
         </li>
         <li>
           <div class="tutorial-visual" aria-hidden="true">
             <div class="mini-file"><span>{{ '↓' if guest else '↗' }}</span><b>{{ '.PPTX' if guest else 'SLIDES' }}</b></div>
           </div>
-          <h3>{{ '4. Download PowerPoint' if guest else '4. Publish to Google Drive' }}</h3>
+          <h3>{{ '5. Download PowerPoint' if guest else '5. Publish to Google Drive' }}</h3>
           <p>{{ 'Download an editable PowerPoint file with your changes.' if guest else 'Create the deck in Google Drive, then open it in Google Slides.' }}</p>
         </li>
       </ol>
@@ -425,6 +489,6 @@
     <footer>CPC Baton · Christ Presbyterian Church in New Haven</footer>
   </main>
 
-  <script src="{{ url_for('worship_slides.static', filename='slides.js', v='baton-monochrome-1') }}" defer></script>
+  <script src="{{ url_for('worship_slides.static', filename='slides.js', v='baton-arrange-1') }}" defer></script>
 </body>
 </html>

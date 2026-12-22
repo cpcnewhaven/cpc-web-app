@@ -202,12 +202,20 @@ def guest_download():
     slides = payload.get("slides")
     if not isinstance(title, str) or not isinstance(slides, list) or not 1 <= len(slides) <= 250:
         return jsonify(error="Add a title and between 1 and 250 slides."), 400
+    formatting_options = {
+        "line_height": (1, 1.25, 1.5, 2),
+        "side_margin": (0.3, 0.6, 0.9, 1.2),
+        "vertical_inset": (0.25, 0.5, 0.75),
+    }
     for slide in slides:
         if not isinstance(slide, dict) or any(
             not isinstance(slide.get(field), str) or len(slide[field]) > limit
             for field, limit in (("title", 300), ("content", 10000))
         ):
             return jsonify(error="Shorten the slide titles or text and try again."), 400
+        for field, options in formatting_options.items():
+            if field in slide and (type(slide[field]) not in (int, float) or slide[field] not in options):
+                return jsonify(error="Choose one of Baton’s slide spacing or margin options."), 400
 
     # Strip characters disallowed by XML before passing user text to PowerPoint.
     def xml_text(value):
@@ -237,7 +245,12 @@ def guest_download():
             ("content", 1.4 if is_song else 1.8, 5.4 if is_song else 5.1,
              46 if is_song else 38, "FFFFFF"),
         ):
-            box = slide.shapes.add_textbox(Inches(0.3), Inches(top), Inches(10.8), Inches(height))
+            margin = entry.get("side_margin", 0.3)
+            inset = entry.get("vertical_inset", 0) if field == "content" else 0
+            left = Inches(margin)
+            box = slide.shapes.add_textbox(
+                left, Inches(top + inset), deck.slide_width - 2 * left, Inches(height - 2 * inset),
+            )
             if field == "title" and not is_song:
                 box.line.color.rgb = RGBColor.from_string("FFFFFF")
                 box.line.width = Pt(1.5)
@@ -249,6 +262,8 @@ def guest_download():
             frame.vertical_anchor = MSO_ANCHOR.TOP if field == "content" and not is_song else MSO_ANCHOR.MIDDLE
             for paragraph in frame.paragraphs:
                 paragraph.alignment = PP_ALIGN.CENTER if is_song else PP_ALIGN.LEFT
+                if field == "content" and "line_height" in entry:
+                    paragraph.line_spacing = float(entry["line_height"])
                 paragraph.font.name = "Hind Guntur"
                 paragraph.font.size = Pt(size)
                 paragraph.font.bold = (field == "title" and not is_song) or (

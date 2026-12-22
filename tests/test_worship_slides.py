@@ -209,6 +209,40 @@ class TestWorshipSlidesRoutes(unittest.TestCase):
             self.assertEqual(self.client.post("/slides/api/create", headers=headers).status_code, 302)
             self.assertEqual(self.client.get("/slides/api/service-types").status_code, 302)
 
+    def test_guest_powerpoint_keeps_per_slide_formatting(self):
+        from io import BytesIO
+        from pptx import Presentation
+        from pptx.util import Inches
+
+        self.client.get("/slides/share/")
+        with self.client.session_transaction() as sess:
+            headers = {"X-CSRF-Token": sess["slides_csrf"]}
+        slide = {"title": "Reading", "content": "First line\nSecond line"}
+        formatted = {**slide, "line_height": 1.5, "side_margin": 0.9, "vertical_inset": 0.5}
+        response = self.client.post(
+            "/slides/share/download", headers=headers,
+            json={"title": "Sunday Worship", "slides": [slide, formatted]},
+        )
+        self.assertEqual(response.status_code, 200)
+        deck = Presentation(BytesIO(response.data))
+        original = deck.slides[0].shapes[-1]
+        updated = deck.slides[1].shapes[-1]
+        self.assertEqual(original.left, Inches(0.3))
+        self.assertIsNone(original.text_frame.paragraphs[0].line_spacing)
+        self.assertEqual(updated.left, Inches(0.9))
+        self.assertEqual(updated.width, deck.slide_width - Inches(0.9) * 2)
+        self.assertEqual(updated.top, Inches(2.3))
+        self.assertEqual(updated.height, Inches(4.1))
+        self.assertEqual(updated.text, slide["content"])
+        for paragraph in updated.text_frame.paragraphs:
+            self.assertEqual(paragraph.line_spacing, 1.5)
+
+        response = self.client.post(
+            "/slides/share/download", headers=headers,
+            json={"title": "Sunday Worship", "slides": [{**slide, "side_margin": 11.4}]},
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_guest_rejects_missing_csrf_and_google_doc_import(self):
         self.client.get("/slides/share/")
         with self.client.session_transaction() as sess:

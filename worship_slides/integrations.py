@@ -197,6 +197,7 @@ def _flatten_items_to_slides(items):
         if isinstance(pre_slides, list) and pre_slides:
             for s in pre_slides:
                 slides.append({
+                    "deck_position": s.get("deck_position"),
                     "title": s.get("title", item.get("title", "")),
                     "content": s.get("content", ""),
                 })
@@ -220,7 +221,11 @@ def _flatten_items_to_slides(items):
         if not blocks:
             blocks = [""]
         slides.extend({"title": item.get("title", ""), "content": text} for text in blocks)
-    return slides
+    def slide_position(slide):
+        position = slide.pop("deck_position", None)
+        return position if type(position) is int and position >= 0 else float("inf")
+
+    return sorted(slides, key=slide_position)
 
 
 def create_google_presentation(token, title, items, template_id=None, folder_id=None):

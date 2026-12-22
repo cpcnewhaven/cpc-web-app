@@ -264,7 +264,7 @@ textarea::placeholder, input::placeholder { color: #656565; }
 .tutorial h2 { margin: 0 0 16px; }
 .tutorial-steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -308,3 +308,79 @@ textarea::placeholder, input::placeholder { color: #656565; }
   .step-info small { white-space: normal; }
   .topbar nav a { font-size: 11px; }
 }
+
+.slide-toolbar, .slide-delete-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.slide-toolbar {
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid #d8d8d5;
+  border-radius: 8px;
+  background: #fafaf9;
+}
+.slide-toolbar label {
+  display: grid;
+  gap: 4px;
+  color: #343434;
+  font-size: 12px;
+  font-weight: 600;
+}
+.slide-toolbar select {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 1px solid #bdbdb9;
+  border-radius: 7px;
+  background: #fff;
+  color: #191919;
+  font: inherit;
+}
+.slide-delete-actions { margin-inline-start: auto; }
+[data-guest="1"] .slide-preview-head {
+  padding-inline: var(--slide-side-margin, 2.5%);
+}
+[data-guest="1"] .slide-preview-body {
+  padding-inline: var(--slide-side-margin, 4%);
+  padding-block: calc(4% + var(--slide-vertical-inset, 0px));
+}
+@media (max-width: 600px) {
+  .slide-delete-actions { margin-inline-start: 0; }
+}
+
+.arrange-list {
+  display: grid;
+  gap: 6px;
+  max-height: 520px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+}
+.arrange-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 12px;
+  border: 1px solid #d8d8d5;
+  border-radius: 8px;
+  background: #fafaf9;
+  cursor: grab;
+}
+.arrange-row.drop-target { outline: 2px solid #191919; outline-offset: -2px; }
+.arrange-grip { color: #535353; font-size: 20px; }
+.arrange-copy { display: grid; gap: 3px; font-size: 13px; }
+.arrange-copy span {
+  overflow: hidden;
+  color: #535353;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arrange-copy span:empty { display: none; }
+.arrange-actions { display: flex; gap: 4px; }
+.arrange-actions button { width: 36px; justify-content: center; padding: 0; font-size: 16px; }
+#arrange-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
