@@ -186,6 +186,8 @@
                     style="background: rgba(0, 50, 120, 0.95); border: 1px solid rgba(0, 50, 120, 0.4);">
                     <li><a href="{{ url_for('website_updates') }}"
                             class="block px-4 py-2 text-white hover:bg-white hover:bg-opacity-10">Website Updates</a></li>
+                    <li><a href="{{ url_for('worship_slides.guest_workspace') }}"
+                            class="block px-4 py-2 text-white hover:bg-white hover:bg-opacity-10">CPC Baton</a></li>
                     <li><a href="{{ url_for('search') }}"
                             class="block px-4 py-2 text-white hover:bg-white hover:bg-opacity-10">Search</a></li>
                     <li><a href="{{ url_for('highlights') }}"
@@ -524,6 +526,7 @@
             </button>
             <div class="mobile-more-links">
                 <a href="{{ url_for('website_updates') }}" class="mobile-more-link"><span>Website Updates</span></a>
+                <a href="{{ url_for('worship_slides.guest_workspace') }}" class="mobile-more-link"><span>CPC Baton</span></a>
                 <a href="{{ url_for('give') }}" class="mobile-more-link"><span>Give</span></a>
                 <a href="{{ url_for('plan_a_visit') }}" class="mobile-more-link"><span>Sundays</span></a>
                 <a href="{{ url_for('live') }}" class="mobile-more-link"><span>Live Stream</span></a>
