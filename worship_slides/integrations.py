@@ -197,7 +197,7 @@ def _flatten_items_to_slides(items):
         if isinstance(pre_slides, list) and pre_slides:
             for s in pre_slides:
                 slides.append({
-                    "title": s.get("title") or item.get("title", ""),
+                    "title": s.get("title", item.get("title", "")),
                     "content": s.get("content", ""),
                 })
             continue

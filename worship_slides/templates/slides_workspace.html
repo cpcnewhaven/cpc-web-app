@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1f35">
+  <meta name="theme-color" content="#f7f7f5">
   <title>CPC Baton · CPC New Haven</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Guntur:wght@400;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('worship_slides.static', filename='slides.css', v='guest-style-3') }}">
+  <link rel="stylesheet" href="{{ url_for('worship_slides.static', filename='slides.css', v='baton-monochrome-1') }}">
 </head>
 <body data-guest="{{ '1' if guest else '0' }}" data-csrf="{{ csrf_token }}" data-pco="{{ '1' if pco_connected else '0' }}" data-google="{{ '1' if google_connected else '0' }}" data-default-template="{{ default_template_url }}" data-default-bulletin="{{ default_bulletin_url }}">
   <header class="topbar">
@@ -17,51 +17,11 @@
 
   <main class="shell">
     <section class="intro">
-      <div class="eyebrow"><span></span> SUNDAY PREPARATION WIZARD</div>
       <h1>CPC Baton</h1>
-      {% if guest %}<p>Paste your order of worship to build and preview projection slides.</p>{% else %}<p>Carry the Sunday service from bulletin to a reviewable, template based Google Slides deck, with optional Planning Center song lyric piping.</p>{% endif %}
+      {% if guest %}<p>Turn your order of worship into editable slides for Sunday.</p>{% else %}<p>Carry the Sunday service from bulletin to a reviewable, template based Google Slides deck, with optional Planning Center song lyric piping.</p>{% endif %}
     </section>
 
     {% if not guest %}
-    <!-- How It Works Explainer -->
-    <details class="how-it-works-box">
-      <summary>
-        <span class="explainer-icon">✦</span>
-        <strong>How does this wizard work behind the scenes?</strong>
-        <span class="explainer-toggle">Click to learn more ▾</span>
-      </summary>
-      <div class="how-it-works-content">
-        <div class="how-card">
-          <div class="how-num">1</div>
-          <div>
-            <strong>Smart Bulletin Parser</strong>
-            <p>Reads your Google Doc bulletin (or pasted text), extracting the Order of Worship into liturgical sections (Call to Worship, Songs, Prayers, Scripture, Sermon, Announcements).</p>
-          </div>
-        </div>
-        <div class="how-card">
-          <div class="how-num">2</div>
-          <div>
-            <strong>Planning Center Lyric Piping</strong>
-            <p>Matches songs in the bulletin with your Planning Center Services plan, pulling the exact lyrics and arrangements into your slides automatically.</p>
-          </div>
-        </div>
-        <div class="how-card">
-          <div class="how-num">3</div>
-          <div>
-            <strong>Automatic Slide Chunking</strong>
-            <p>Song verses and readings are automatically split into 3–5 line slide blocks with verse labels so projection text remains large, readable, and comfortable for the congregation.</p>
-          </div>
-        </div>
-        <div class="how-card">
-          <div class="how-num">4</div>
-          <div>
-            <strong>Standardized Template Cloner</strong>
-            <p>Clones your church’s master Google Slides template, preserving typography, colors, and background designs, then populates every slide ready in Google Drive.</p>
-          </div>
-        </div>
-      </div>
-    </details>
-
     <!-- Connection Status Bar -->
     <section class="connections" aria-label="Connected services">
       <article class="connection-card">
@@ -132,8 +92,8 @@
       <div class="wizard-step" data-step="3">
         <span class="step-num">3</span>
         <div class="step-info">
-          <strong>Preview</strong>
-          <small>Projector Slide Cards</small>
+          <strong>Edit Slides</strong>
+          <small>Title &amp; Text</small>
         </div>
       </div>
       <div class="step-divider"></div>
@@ -305,6 +265,7 @@
           <span>Planning Center lyrics piped into your bulletin songs.</span>
         </div>
 
+        <p class="tab-hint">Editing an item’s text rebuilds its slides. Use Edit Slides to change a single slide.</p>
         <div id="items" class="items-list"></div>
 
         <div class="editor-actions">
@@ -318,7 +279,7 @@
             <span>← Back to Source</span>
           </button>
           <button type="button" class="action-button primary-btn" data-goto-step="3">
-            <span>Next: Preview Slides →</span>
+            <span>Next: Edit Slides →</span>
           </button>
         </div>
       </div>
@@ -330,15 +291,25 @@
         <div class="section-head">
           <div>
             <div class="eyebrow">STEP 3 OF 4</div>
-            <h2>Slide Deck Preview</h2>
+            <h2>Edit Slides</h2>
           </div>
           <div class="item-summary">
-            <b id="preview-total-slides">0</b><span>slides to generate</span>
+            <b id="preview-total-slides">0</b><span>slides</span>
           </div>
         </div>
-        <p class="tab-hint">Below is how each slide will be projected. Long songs and readings have been segmented into clean, readable cards.</p>
+        <p class="tab-hint">Select a slide, then click its title or text to edit it.</p>
 
-        <div id="slides-preview-grid" class="slides-preview-grid"></div>
+        <div class="slide-editor">
+          <nav id="slide-list" class="slide-list" aria-label="Slides"></nav>
+          <div id="slide-canvas" class="slide-preview-card">
+            <div class="slide-preview-head">
+              <input id="slide-title" class="slide-preview-title" type="text" aria-label="Slide title" maxlength="300" placeholder="Slide title">
+              <span id="slide-position" class="slide-preview-num" aria-live="polite"></span>
+            </div>
+            <textarea id="slide-content" class="slide-preview-body" aria-label="Slide text" maxlength="10000" placeholder="Slide text" spellcheck="true"></textarea>
+          </div>
+        </div>
+        <p id="slide-draft-status" class="tab-hint" role="status"></p>
 
         <div class="wizard-nav-row">
           <button type="button" class="action-button quiet-btn" data-goto-step="2">
@@ -411,15 +382,49 @@
         {% endif %}
         <div class="wizard-nav-row" style="margin-top: 25px;">
           <button type="button" class="action-button quiet-btn" data-goto-step="3">
-            <span>← Back to Slide Preview</span>
+            <span>← Back to Edit Slides</span>
           </button>
         </div>
       </div>
     </section>
 
+    <section class="tutorial" aria-labelledby="tutorial-title">
+      <h2 id="tutorial-title">How Baton works</h2>
+      <ol class="tutorial-steps">
+        <li>
+          <div class="tutorial-visual" aria-hidden="true">
+            <div class="mini-page"><b>Order of worship</b><i></i><i></i><i></i></div>
+          </div>
+          <h3>1. Start with the bulletin</h3>
+          <p>{{ 'Paste the order of worship into Baton.' if guest else 'Import a bulletin, a Planning Center plan, or both.' }}</p>
+        </li>
+        <li>
+          <div class="tutorial-visual" aria-hidden="true">
+            <div class="mini-review"><span>Call to Worship</span><span>Hymn of Praise</span><span>Scripture Reading</span></div>
+          </div>
+          <h3>2. Review the service</h3>
+          <p>Check the sections Baton found. Correct readings, lyrics, or titles before editing individual slides.</p>
+        </li>
+        <li>
+          <div class="tutorial-visual" aria-hidden="true">
+            <div class="mini-editor"><div><i></i><i></i><i></i></div><div><b>Call to Worship</b><i></i><i></i></div></div>
+          </div>
+          <h3>3. Edit each slide</h3>
+          <p>Choose a slide from the list. Click its title or text to make a change.</p>
+        </li>
+        <li>
+          <div class="tutorial-visual" aria-hidden="true">
+            <div class="mini-file"><span>{{ '↓' if guest else '↗' }}</span><b>{{ '.PPTX' if guest else 'SLIDES' }}</b></div>
+          </div>
+          <h3>{{ '4. Download PowerPoint' if guest else '4. Publish to Google Drive' }}</h3>
+          <p>{{ 'Download an editable PowerPoint file with your changes.' if guest else 'Create the deck in Google Drive, then open it in Google Slides.' }}</p>
+        </li>
+      </ol>
+    </section>
+
     <footer>CPC Baton · Christ Presbyterian Church in New Haven</footer>
   </main>
 
-  <script src="{{ url_for('worship_slides.static', filename='slides.js', v='guest-style-3') }}" defer></script>
+  <script src="{{ url_for('worship_slides.static', filename='slides.js', v='baton-monochrome-1') }}" defer></script>
 </body>
 </html>

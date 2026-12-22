@@ -55,7 +55,12 @@
   const pipeBanner = document.querySelector('#pipe-banner');
 
   // Step 3 Slide Preview elements
-  const slidesPreviewGrid = document.querySelector('#slides-preview-grid');
+  const slideList = document.querySelector('#slide-list');
+  const slideCanvas = document.querySelector('#slide-canvas');
+  const slideTitle = document.querySelector('#slide-title');
+  const slideContent = document.querySelector('#slide-content');
+  const slidePosition = document.querySelector('#slide-position');
+  const slideDraftStatus = document.querySelector('#slide-draft-status');
   const previewTotalSlidesEl = document.querySelector('#preview-total-slides');
 
   // Step 4 Publish elements
@@ -68,6 +73,25 @@
   const createdLinks = document.querySelector('#created-links');
 
   let currentItems = [];
+  let selectedSlideIndex = 0;
+  const draftKey = `cpc-baton-draft:${location.pathname}`;
+
+  function saveDraft() {
+    try {
+      if (currentItems.length) {
+        sessionStorage.setItem(draftKey, JSON.stringify({
+          items: currentItems, title: docTitleInput.value, step: currentStep, selectedSlideIndex,
+        }));
+      } else {
+        sessionStorage.removeItem(draftKey);
+      }
+      slideDraftStatus.textContent = 'Draft saved in this tab.';
+    } catch {
+      slideDraftStatus.textContent = 'Draft available until you leave or reload this page.';
+    }
+  }
+
+  docTitleInput.addEventListener('input', saveDraft);
 
   const showNotice = (message, success = false) => {
     notice.textContent = message;
@@ -142,11 +166,12 @@
 
     // Specific panel actions
     if (step === 3) {
-      renderSlideCardsPreview();
+      renderSlideEditor();
     } else if (step === 4) {
       updatePublishCard();
     }
 
+    saveDraft();
     window.scrollTo({ top: 120, behavior: 'smooth' });
   }
 
@@ -194,35 +219,26 @@
     });
   }
 
-  // Helper: flatten items into discrete slide objects
-  function getAllSlideObjects() {
+  function slidesForItem(item) {
+    if (item.slides?.length) return item.slides;
+
+    const blocks = (item.content || '').trim().split(/\n(?:[^\S\n]*\n)+/);
     const slides = [];
-    currentItems.forEach((item) => {
-      if (item.slides && item.slides.length) {
-        item.slides.forEach((s) => {
-          slides.push({
-            title: s.title || item.title,
-            content: s.content || '',
-            category: item.category || 'liturgy',
-          });
-        });
-      } else {
-        const lines = (item.content || '').split('\n').filter((l) => l.trim().length > 0);
-        const chunkSize = 5;
-        if (!lines.length) {
-          slides.push({ title: item.title, content: '', category: item.category });
-        } else {
-          for (let i = 0; i < lines.length; i += chunkSize) {
-            slides.push({
-              title: item.title,
-              content: lines.slice(i, i + chunkSize).join('\n'),
-              category: item.category,
-            });
-          }
-        }
+    blocks.forEach((block) => {
+      const lines = block.split('\n').map((line) => line.trim()).filter(Boolean);
+      for (let i = 0; i < lines.length; i += 5) {
+        slides.push({ title: item.title, content: lines.slice(i, i + 5).join('\n') });
       }
     });
-    return slides;
+    return slides.length ? slides : [{ title: item.title, content: '' }];
+  }
+
+  function getAllSlideObjects() {
+    return currentItems.flatMap((item) => slidesForItem(item).map((slide) => ({
+      title: slide.title ?? item.title,
+      content: slide.content ?? '',
+      category: item.category,
+    })));
   }
 
   function calculateTotalSlides() {
@@ -237,7 +253,7 @@
   }
 
   // Step 2: Render Items list in Review Editor
-  function renderItems(rows, titleText = '') {
+  function renderItems(rows) {
     currentItems = rows.map((row) => ({
       title: row.title || '',
       content: row.content || '',
@@ -271,7 +287,7 @@
       removeBtn.textContent = '✕';
       removeBtn.addEventListener('click', () => {
         currentItems.splice(index, 1);
-        renderItems(currentItems, docTitleInput.value);
+        renderItems(currentItems);
       });
 
       topRow.append(catBadge, removeBtn);
@@ -281,7 +297,15 @@
       titleInput.maxLength = 300;
       titleInput.placeholder = 'Item title (e.g. Call to Worship, Hymn)';
       titleInput.addEventListener('input', () => {
-        currentItems[index].title = titleInput.value;
+        const previousTitle = item.title;
+        item.title = titleInput.value;
+        item.slides?.forEach((slide) => {
+          if (slide.title === previousTitle) slide.title = item.title;
+          else if (slide.title?.startsWith(`${previousTitle} · `)) {
+            slide.title = item.title + slide.title.slice(previousTitle.length);
+          }
+        });
+        saveDraft();
       });
 
       titleCol.append(topRow, titleInput);
@@ -292,13 +316,10 @@
 
       const contentLabel = document.createElement('span');
       contentLabel.textContent = 'SLIDE / LITURGY CONTENT';
-      contentLabel.style.fontSize = '9px';
-      contentLabel.style.color = '#8197ab';
-      contentLabel.style.fontWeight = '600';
 
       const slideBadge = document.createElement('span');
       slideBadge.className = 'item-slide-badge';
-      const sCount = item.slides ? item.slides.length : Math.max(1, Math.ceil((item.content.split('\n').filter(l => l.trim()).length || 1) / 5));
+      const sCount = slidesForItem(item).length;
       slideBadge.textContent = `${sCount} ${sCount === 1 ? 'slide' : 'slides'}`;
 
       contentHead.append(contentLabel, slideBadge);
@@ -309,10 +330,11 @@
       contentTextarea.maxLength = 10000;
       contentTextarea.placeholder = 'Add or edit lyrics, readings, prayers, and service notes…';
       contentTextarea.addEventListener('input', () => {
-        currentItems[index].content = contentTextarea.value;
-        currentItems[index].slides = null; // Invalidate cached slides on manual edits
+        item.content = contentTextarea.value;
+        item.slides = null;
         updateSummary();
-        const freshCount = Math.max(1, Math.ceil((contentTextarea.value.split('\n').filter(l => l.trim()).length || 1) / 5));
+        saveDraft();
+        const freshCount = slidesForItem(item).length;
         slideBadge.textContent = `${freshCount} ${freshCount === 1 ? 'slide' : 'slides'}`;
       });
 
@@ -322,46 +344,55 @@
       itemList.append(card);
     });
 
-    if (titleText && !docTitleInput.value) {
-      docTitleInput.value = titleText;
-    }
-
     updateSummary();
+    saveDraft();
   }
 
-  // Step 3: Render visual slide projector cards
-  function renderSlideCardsPreview() {
-    const slides = getAllSlideObjects();
-    slidesPreviewGrid.replaceChildren();
+  function renderSlideEditor() {
+    // Keep generated slides attached to their service items so edits survive step changes.
+    const slides = currentItems.flatMap((item) => {
+      item.slides = slidesForItem(item);
+      return item.slides.map((slide) => ({ item, slide }));
+    });
+    selectedSlideIndex = Math.min(selectedSlideIndex, slides.length - 1);
+    slideList.replaceChildren();
 
-    slides.forEach((s, idx) => {
-      const card = document.createElement('div');
-      card.className = 'slide-preview-card';
-      card.dataset.category = s.category || 'liturgy';
+    function selectSlide(index) {
+      selectedSlideIndex = index;
+      const { item, slide } = slides[index];
+      Array.from(slideList.children).forEach((button, buttonIndex) => {
+        button.setAttribute('aria-current', buttonIndex === index ? 'true' : 'false');
+      });
+      slideCanvas.dataset.category = item.category;
+      slidePosition.textContent = `${index + 1} / ${slides.length}`;
+      slideTitle.value = slide.title ?? item.title;
+      slideContent.value = slide.content ?? '';
+      slideContent.scrollTop = 0;
+    }
 
-      const head = document.createElement('div');
-      head.className = 'slide-preview-head';
-
-      const title = document.createElement('div');
-      title.className = 'slide-preview-title';
-      title.textContent = s.title;
-
-      const num = document.createElement('div');
-      num.className = 'slide-preview-num';
-      num.textContent = `SLIDE ${String(idx + 1).padStart(2, '0')}`;
-
-      head.append(title);
-      if (!isGuest) head.append(num);
-
-      const bodyEl = document.createElement('div');
-      bodyEl.className = 'slide-preview-body';
-      bodyEl.textContent = s.content || (isGuest ? '' : '(Title slide / Instrumental)');
-
-      card.append(head, bodyEl);
-      slidesPreviewGrid.append(card);
+    slides.forEach(({ item, slide }, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = `${index + 1}. ${(slide.title ?? item.title) || 'Untitled slide'}`;
+      button.addEventListener('click', () => {
+        selectSlide(index);
+        saveDraft();
+      });
+      slideList.append(button);
     });
 
-    if (previewTotalSlidesEl) previewTotalSlidesEl.textContent = slides.length;
+    selectSlide(selectedSlideIndex);
+    slideTitle.oninput = () => {
+      slides[selectedSlideIndex].slide.title = slideTitle.value;
+      slideList.children[selectedSlideIndex].textContent =
+        `${selectedSlideIndex + 1}. ${slideTitle.value || 'Untitled slide'}`;
+      saveDraft();
+    };
+    slideContent.oninput = () => {
+      slides[selectedSlideIndex].slide.content = slideContent.value;
+      saveDraft();
+    };
+    slideList.children[selectedSlideIndex].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   // Step 4: Update Publish Card
@@ -380,6 +411,17 @@
     }
   }
 
+  function startDeck(items, title) {
+    selectedSlideIndex = 0;
+    docTitleInput.value = title;
+    if (createdLinks) {
+      createdLinks.replaceChildren();
+      createdLinks.hidden = true;
+    }
+    renderItems(items);
+    goToStep(2);
+  }
+
   // Add Item button
   if (addItemBtn) {
     addItemBtn.addEventListener('click', () => {
@@ -389,7 +431,7 @@
         category: 'liturgy',
         slides: null,
       });
-      renderItems(currentItems, docTitleInput.value);
+      renderItems(currentItems);
       const allTextareas = itemList.querySelectorAll('textarea');
       if (allTextareas.length) allTextareas[allTextareas.length - 1].focus();
     });
@@ -410,8 +452,7 @@
       try {
         const data = await postJson('/slides/api/parse-bulletin', { doc_id_or_url: docUrl });
         pipeBanner.hidden = true;
-        renderItems(data.items, data.title || 'Sunday Worship Service');
-        goToStep(2); // Automatically advance to Step 2
+        startDeck(data.items, data.title || 'Sunday Worship Service');
         showNotice(`Imported ${data.items.length} items (${data.slide_count} slides) from bulletin. Review below before creating slides.`, true);
       } catch (err) {
         showNotice(err.message);
@@ -434,8 +475,7 @@
       try {
         const result = await postForm('/slides/api/parse-bulletin', data);
         pipeBanner.hidden = true;
-        renderItems(result.items, result.title || 'Sunday Worship Service');
-        goToStep(2);
+        startDeck(result.items, result.title || 'Sunday Worship Service');
         showNotice(`Imported ${result.items.length} items (${result.slide_count} slides) from Word. Review below before creating slides.`, true);
       } catch (err) { showNotice(err.message); }
       finally {
@@ -460,8 +500,7 @@
       try {
         const data = await postJson(isGuest ? '/slides/share/parse' : '/slides/api/parse-bulletin', { text });
         pipeBanner.hidden = true;
-        renderItems(data.items, 'Sunday Worship Service');
-        goToStep(2); // Automatically advance to Step 2
+        startDeck(data.items, 'Sunday Worship Service');
         showNotice(`Parsed ${data.items.length} items (${data.slide_count} slides) from pasted text.`, true);
       } catch (err) {
         showNotice(err.message);
@@ -528,8 +567,7 @@
       const rows = await getJson(`/slides/api/plan/${encodeURIComponent(types.value)}/${encodeURIComponent(plans.value)}`);
       pipeBanner.hidden = true;
       const planLabel = plans.options[plans.selectedIndex].text.split(' · ')[0];
-      renderItems(rows, `Worship Service · ${planLabel}`);
-      goToStep(2); // Automatically advance to Step 2
+      startDeck(rows, `Worship Service · ${planLabel}`);
       showNotice('Planning Center plan loaded. Review items before creating files.', true);
     } catch (err) {
       showNotice(err.message);
@@ -573,8 +611,7 @@
 
         pipeBanner.hidden = false;
         pipeBanner.textContent = `Piped lyrics and arrangements from Planning Center into ${pipeData.synced_count || 0} songs.`;
-        renderItems(pipeData.items, bulletinData.title || 'Sunday Worship Service');
-        goToStep(2); // Advance to Step 2
+        startDeck(pipeData.items, bulletinData.title || 'Sunday Worship Service');
         showNotice(`Combined bulletin & Planning Center: ${pipeData.items.length} items (${pipeData.slide_count} slides) ready.`, true);
       } catch (err) {
         showNotice(err.message);
@@ -640,7 +677,7 @@
       try {
         const responseData = await postJson('/slides/api/create', {
           title: docTitleInput.value || 'Sunday Worship Service',
-          items: currentItems,
+          items: currentItems.map((item) => ({ ...item, slides: slidesForItem(item) })),
           outputs,
           template_id: templateId,
           output_folder_id: document.querySelector('#output-folder-url').value.trim(),
@@ -651,7 +688,7 @@
         createdLinks.hidden = false;
 
         const linkConfigs = [
-          ['slides', 'Open Google Slides (Standardized Template)'],
+          ['slides', 'Edit in Google Slides'],
           ['doc', 'Open Google Doc'],
         ];
 
@@ -667,7 +704,7 @@
           }
         });
 
-        showNotice('Your slides are populated and ready in Google Drive!', true);
+        showNotice('Your files are ready in Google Drive.', true);
       } catch (err) {
         publishProgress.hidden = true;
         showNotice(err.message);
@@ -675,5 +712,18 @@
         button.disabled = false;
       }
     });
+  }
+
+  let draft;
+  try {
+    draft = JSON.parse(sessionStorage.getItem(draftKey));
+  } catch {
+    // The editor remains usable when browser storage is unavailable.
+  }
+  if (draft?.items?.length) {
+    selectedSlideIndex = draft.selectedSlideIndex || 0;
+    docTitleInput.value = draft.title || '';
+    renderItems(draft.items);
+    goToStep(draft.step === 1 ? 1 : draft.step === 2 ? 2 : 3);
   }
 })();
